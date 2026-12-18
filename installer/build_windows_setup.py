@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builder reproducible del instalador offline de Nexora Air para Windows x64.
+"""Builder reproducible del instalador offline de PROPY TV para Windows x64.
 
 Puede ejecutarse desde Linux o Windows. Descarga artefactos públicos oficiales,
 arma un runtime Python embebido (sin instalar Python en el equipo destino) y
@@ -35,8 +35,8 @@ PYTHON_EMBED_PACKAGE = "3.13.0"
 PYTHON_ARCHIVE_SHA256 = "6e57af03c2cb64dd5191f76274b97fc630b3001bde59f82cf1e252e7e02d6754"
 PYSIDE_VERSION = "6.8.3"
 PYAV_VERSION = "16.1.0"
-APP_NAME = "Nexora Air"
-APP_SLUG = "NexoraAir"
+APP_NAME = "PROPY TV"
+APP_SLUG = "PropyTV"
 
 
 def _app_version_from_config() -> str:
@@ -229,7 +229,7 @@ def write_nsis() -> Path:
     if not (PAYLOAD / f"{APP_SLUG}.exe").is_file():
         raise RuntimeError("Falta el payload. Ejecuta primero: prepare")
     DIST.mkdir(parents=True, exist_ok=True)
-    script = WORK / "NexoraAir.nsi"
+    script = WORK / "PropyTV.nsi"
     payload = nsis_escape(PAYLOAD)
     out = nsis_escape(DIST / SETUP_NAME)
     icon = nsis_escape(ROOT / "assets" / "logo.ico")
@@ -252,19 +252,19 @@ Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
 
-Section "Nexora Air" SEC_MAIN
+Section "PROPY TV" SEC_MAIN
   SetShellVarContext current
   SetOutPath "$INSTDIR"
   File /r "{payload}\*.*"
 
   ; Migración in-place y desde el directorio usado por TVPlayout PRO.
-  IfFileExists "$INSTDIR\nexora-air.db" db_done
+  IfFileExists "$INSTDIR\propy-tv.db" db_done
   IfFileExists "$INSTDIR\tvplayout.db" 0 old_dir_db
-  CopyFiles /SILENT "$INSTDIR\tvplayout.db" "$INSTDIR\nexora-air.db"
+  CopyFiles /SILENT "$INSTDIR\tvplayout.db" "$INSTDIR\propy-tv.db"
   Goto db_done
 old_dir_db:
   IfFileExists "$LOCALAPPDATA\Programs\TVPlayoutPRO\tvplayout.db" 0 db_done
-  CopyFiles /SILENT "$LOCALAPPDATA\Programs\TVPlayoutPRO\tvplayout.db" "$INSTDIR\nexora-air.db"
+  CopyFiles /SILENT "$LOCALAPPDATA\Programs\TVPlayoutPRO\tvplayout.db" "$INSTDIR\propy-tv.db"
 db_done:
   IfFileExists "$INSTDIR\.env" env_done
   IfFileExists "$LOCALAPPDATA\Programs\TVPlayoutPRO\.env" 0 env_done
@@ -294,10 +294,10 @@ SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
-  CreateDirectory "$DESKTOP\NexoraAir-Backup"
-  CopyFiles /SILENT "$INSTDIR\nexora-air.db" "$DESKTOP\NexoraAir-Backup"
-  CopyFiles /SILENT "$INSTDIR\tvplayout.db" "$DESKTOP\NexoraAir-Backup"
-  CopyFiles /SILENT "$INSTDIR\.env" "$DESKTOP\NexoraAir-Backup"
+  CreateDirectory "$DESKTOP\PropyTV-Backup"
+  CopyFiles /SILENT "$INSTDIR\propy-tv.db" "$DESKTOP\PropyTV-Backup"
+  CopyFiles /SILENT "$INSTDIR\tvplayout.db" "$DESKTOP\PropyTV-Backup"
+  CopyFiles /SILENT "$INSTDIR\.env" "$DESKTOP\PropyTV-Backup"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\Lib"
   RMDir /r "$INSTDIR\assets"

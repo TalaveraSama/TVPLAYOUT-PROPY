@@ -1,10 +1,20 @@
-# Nexora Air V25.5.0 — continuidad broadcast 24/7
+# PROPY TV V26.0.0 — continuidad broadcast 24/7
 
 <p align="center">
-  <img src="assets/logo.png" alt="Nexora Air" width="180">
+  <img src="assets/logo.png" alt="PROPY TV" width="180">
 </p>
 
-**Nexora Air** es la plataforma de continuidad broadcast para Windows que une programación, biblioteca y salidas IP en un solo flujo optimizado para películas, videos musicales y eventos en vivo. V25 conserva y migra las bibliotecas de TVPlayout PRO.
+**PROPY TV** es la plataforma de continuidad broadcast para Windows que une programación, biblioteca y salidas IP en un solo flujo optimizado para películas, videos musicales y eventos en vivo. V26 conserva y migra las bibliotecas de TVPlayout PRO.
+
+## Novedades de V26.0.0
+
+- **Identidad PROPY TV en todo el proyecto:** la aplicación, el instalador
+  (`Setup_PropyTV_V26.0.0.exe`), los scripts, la documentación, los tests y
+  el sitio web adoptan la marca PROPY TV con nombres de artefactos
+  unificados (`PropyTV.exe`, base de datos `propy-tv.db`, log `propy-tv.log`).
+- **Sitio web oficial y Planificador Anual:** nueva landing en `site/` con
+  el planificador interactivo en `site/planificador/` (vista anual, grilla
+  semanal, edición de bloques e importación/exportación JSON).
 
 ## Novedades de V25.5.0
 
@@ -70,7 +80,7 @@
 - **Un solo player en modo Reloj:** la posición visible es el `time=` real del
   FFmpeg que emite por RTMP/SRT. Si la salida se congela, la lista se congela;
   el evento cambia únicamente después de emitir su último frame.
-- **Nexora Air:** nombre, ejecutable, instalador, icono, ventanas, señal NDI y
+- **PROPY TV:** nombre, ejecutable, instalador, icono, ventanas, señal NDI y
   herramientas de diagnóstico comparten una identidad única.
 - **Instalador offline todo-en-uno:** el builder reproducible prepara Python,
   PySide6, PyAV/libav, FFmpeg y la aplicación para Windows x64, con migración
@@ -154,9 +164,9 @@ se mantiene dentro de ese margen con un tamaño profesional predeterminado del 1
 
 ### Setup todo-en-uno (recomendado)
 
-Descarga y abre **`Setup_NexoraAir_V25.5.0.exe`** desde la release V25. No
+Descarga y abre **`Setup_PropyTV_V26.0.0.exe`** desde la release V26. No
 requiere instalar Python, Qt, PyAV ni FFmpeg por separado. Se instala por usuario
-en `%LOCALAPPDATA%\Programs\NexoraAir`, crea accesos directos y migra los datos
+en `%LOCALAPPDATA%\Programs\PropyTV`, crea accesos directos y migra los datos
 de una instalación anterior.
 
 ### Ejecución desde el código fuente
@@ -167,7 +177,7 @@ de una instalación anterior.
 4. Ejecuta `INICIAR.bat` (`INICIAR_CONSOLA.bat` para ver mensajes de depuración).
 
 Opcional: archivo `.env` con `FFMPEG_PATH=...`, `FFPROBE_PATH=...`,
-`NEXORA_AIR_DB=...`. `TVPLAYOUT_DB` sigue admitido para migraciones. El monitor
+`PROPY_TV_DB=...`. `TVPLAYOUT_DB` sigue admitido para migraciones. El monitor
 local usa PyAV/libav y no necesita mpv.
 
 Primer uso: **Fuentes / Categorías** → añadir carpetas (locales o UNC) → **Escanear biblioteca**. Con ffprobe se analizan
@@ -181,14 +191,14 @@ destino NDI su propio sender del Runtime; todos siguen el mismo evento, corte
 y reloj del playout local.
 
 - **OBS:** la cámara virtual de OBS es una salida de OBS hacia otras
-  aplicaciones; Nexora Air no puede enviar directamente a esa cámara virtual.
-  Para recibir Nexora Air en OBS, usa una entrada RTMP/SRT (normalmente mediante
+  aplicaciones; PROPY TV no puede enviar directamente a esa cámara virtual.
+  Para recibir PROPY TV en OBS, usa una entrada RTMP/SRT (normalmente mediante
   Media Source/VLC o un plugin SRT) o instala `obs-ndi` y recibe el nombre NDI.
   Después OBS puede publicar su propia cámara virtual.
 - **vMix:** añade una entrada Stream para RTMP/SRT o una entrada NDI si tienes
   NDI Runtime. Para un OBS y un vMix simultáneos, crea dos perfiles RTMP/SRT o
   un perfil NDI más otro perfil de red.
-- **NDI directo:** instala el **NDI Runtime x64** en Windows. Nexora Air busca
+- **NDI directo:** instala el **NDI Runtime x64** en Windows. PROPY TV busca
   `Processing.NDI.Lib.x64.dll`, la carga mediante ctypes, llama a
   `NDIlib_initialize` y crea un sender de prueba antes de mostrar NDI como
   disponible. El vídeo BGRA/BGRX y el audio PCM estéreo s16le convertido a
@@ -312,7 +322,7 @@ tests/                  pruebas estáticas y de continuidad del playout
 - Los eventos normales continúan mostrando el logo sin cambiar la configuración de identidad visual.
 
 ### V24.0.2.6
-- Se corrigió la compatibilidad con NDI Runtime 6: algunas DLL exportan `NDIlib_send_send_video_async_v2` y no `NDIlib_send_send_video_v2_async`; Nexora Air acepta ambos nombres.
+- Se corrigió la compatibilidad con NDI Runtime 6: algunas DLL exportan `NDIlib_send_send_video_async_v2` y no `NDIlib_send_send_video_v2_async`; PROPY TV acepta ambos nombres.
 - Se añadió la ruta `C:\Program Files\NDI\NDI 6 Tools\Runtime` a la detección de DLL.
 - El diagnóstico informa el símbolo de vídeo seleccionado y el sender ya puede crearse con el Runtime mostrado por Windows.
 

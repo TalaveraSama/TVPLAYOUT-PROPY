@@ -210,7 +210,7 @@ class MPVPlayer(QObject):
         if os.name == "nt":
             self.ipc_path = rf"\\.\pipe\{APP_SLUG}_" + token
         else:
-            self.ipc_path = f"/tmp/nexora_air_mpv_{token}.sock"
+            self.ipc_path = f"/tmp/propy_tv_mpv_{token}.sock"
         cmd = self._build_cmd()
         try:
             self.proc = subprocess.Popen(cmd, creationflags=CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,

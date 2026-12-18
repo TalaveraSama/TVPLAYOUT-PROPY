@@ -1,4 +1,4 @@
-"""Pruebas de release de Nexora Air V24.3.9."""
+"""Pruebas de release de PROPY TV V26.0.0."""
 from __future__ import annotations
 
 import os
@@ -23,19 +23,19 @@ def test_identity_and_version_are_centralized():
     main = read("app", "main_window.py")
     spec = read("tvplayout.spec")
     readme = read("README.md")
-    assert 'APP_NAME = "Nexora Air"' in config
+    assert 'APP_NAME = "PROPY TV"' in config
     assert "APP_VERSION = \"" in config
     # la versión de config.py es la única fuente de verdad: README y notas
     # deben referirse a la MISMA versión (ninguna otra hardcodeada)
     m = re.search(r'APP_VERSION = "(V[\d.]+)"', config)
     assert m, "config.py no define APP_VERSION con formato Vx.y.z"
     version = m.group(1)
-    assert f"Nexora Air {version}" in readme
-    assert f"Setup_NexoraAir_{version}.exe" in readme
+    assert f"PROPY TV {version}" in readme
+    assert f"Setup_PropyTV_{version}.exe" in readme
     assert not re.search(r'APP_VERSION = "V[\d.]+"', readme)
-    assert 'APP_SLUG = "NexoraAir"' in config
+    assert 'APP_SLUG = "PropyTV"' in config
     assert "setWindowTitle(f\"{APP_NAME} {APP_VERSION}" in main
-    assert 'name="NexoraAir"' in spec
+    assert 'name="PropyTV"' in spec
     assert (REPO / "assets" / "logo.png").is_file()
     assert (REPO / "assets" / "logo.ico").is_file()
 
@@ -71,7 +71,7 @@ def test_installer_builder_is_offline_and_migrates_previous_data():
     assert 'site_packages / "sitecustomize.py"' in builder
     assert "runpy.run_path(_main" in builder
     assert "TVPlayoutPRO\\tvplayout.db" in builder
-    assert "nexora-air.db" in builder
+    assert "propy-tv.db" in builder
     assert "SetCompressor /SOLID lzma" in builder
     subprocess.run(
         [sys.executable, str(REPO / "installer" / "build_windows_setup.py"), "check"],
@@ -127,7 +127,7 @@ def test_ffmpeg_progress_freezes_and_finishes_controller_timeline():
         def save_playlist(self, *_args):
             pass
 
-    with tempfile.TemporaryDirectory(prefix="nexora-v25-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="propy-v26-") as tmp:
         paths = []
         for name in ("A.mkv", "B.mkv"):
             path = os.path.join(tmp, name)

@@ -1,4 +1,4 @@
-# Empaquetar Nexora Air V25.5.0 para Windows
+# Empaquetar PROPY TV V26.0.0 para Windows
 
 ## Instalador offline todo-en-uno (recomendado)
 
@@ -17,13 +17,13 @@ installer\BUILD_INSTALLER.bat
 La salida es:
 
 ```text
-dist/Setup_NexoraAir_V25.5.0.exe
-dist/Setup_NexoraAir_V25.5.0.exe.sha256
+dist/Setup_PropyTV_V26.0.0.exe
+dist/Setup_PropyTV_V26.0.0.exe.sha256
 ```
 
 El Setup contiene, sin instalaciones manuales en el equipo destino:
 
-- Nexora Air V25.5.0 y los launchers `NexoraAir.exe` / `NexoraAir-Console.exe`.
+- PROPY TV V26.0.0 y los launchers `PropyTV.exe` / `PropyTV-Console.exe`.
 - Python 3.13.2 embebido.
 - PySide6 6.8.3 y Shiboken.
 - PyAV 16 con sus bibliotecas multimedia.
@@ -52,12 +52,12 @@ python3 installer/build_windows_setup.py setup
 El instalador trabaja por usuario en:
 
 ```text
-%LOCALAPPDATA%\Programs\NexoraAir
+%LOCALAPPDATA%\Programs\PropyTV
 ```
 
 Si encuentra la instalación anterior en
 `%LOCALAPPDATA%\Programs\TVPlayoutPRO`, migra `tvplayout.db`, `.env`, caché y
-logs. Una base ya migrada (`nexora-air.db`) siempre tiene prioridad. Al
+logs. Una base ya migrada (`propy-tv.db`) siempre tiene prioridad. Al
 desinstalar se copian la base y `.env` al Escritorio antes de retirar el
 runtime; caché y logs se conservan en el directorio de instalación.
 
@@ -72,8 +72,8 @@ build_exe.bat
 Genera:
 
 ```text
-dist\NexoraAir\
-├── NexoraAir.exe
+dist\PropyTV\
+├── PropyTV.exe
 ├── _internal\
 ├── ffmpeg.exe             si existe en raíz/vendor/bin/ffmpeg
 ├── ffprobe.exe            si existe en raíz/vendor/bin/ffmpeg

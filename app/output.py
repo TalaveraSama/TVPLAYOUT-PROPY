@@ -480,7 +480,7 @@ class OutputWorker(QThread):
         if self.protocol == "NDI":
             if not self.url or "://" in self.url and not low.startswith("ndi://"):
                 # El destino NDI es un nombre visible en la red, no una URL.
-                raise RuntimeError("El destino NDI debe tener un nombre, por ejemplo Nexora Air")
+                raise RuntimeError("El destino NDI debe tener un nombre, por ejemplo PROPY TV")
         elif not low.startswith(("rtmp://", "rtmps://", "srt://", "udp://")):
             raise RuntimeError("La salida debe comenzar por rtmp://, rtmps://, srt:// o udp://")
         try:
@@ -659,7 +659,7 @@ class OutputWorker(QThread):
         low = self.url.lower()
         if self.protocol == "NDI":
             if not self.url or "://" in self.url and not low.startswith("ndi://"):
-                raise RuntimeError("El destino NDI debe tener un nombre, por ejemplo Nexora Air")
+                raise RuntimeError("El destino NDI debe tener un nombre, por ejemplo PROPY TV")
         elif not low.startswith(("rtmp://", "rtmps://", "srt://", "udp://")):
             raise RuntimeError("La salida debe comenzar por rtmp://, rtmps://, srt:// o udp://")
 
