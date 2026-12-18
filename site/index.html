@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexora Air — Automatización de canales de TV · Playout 24/7</title>
+<meta name="description" content="Nexora Air: playout continuo 24/7 para canales de televisión. Planifica un año entero de películas, series y novelas con un solo clic y transmite a YouTube, Facebook, NDI y más.">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<!-- NAV -->
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <span class="logo">N</span>
+      <span>Nexora Air<small>Playout broadcast</small></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#flujo">Cómo funciona</a>
+      <a href="#herramientas">Herramientas</a>
+      <a href="planificador/index.html">Planificador Anual</a>
+      <a href="freesoft/openmix/index.html">OpenMix</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <a class="btn" href="planificador/index.html">Planificar mi año →</a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="container">
+    <span class="eyebrow"><span class="dot"></span> Playout en la nube · Software libre</span>
+    <h1>Tu canal <span class="grad">nunca queda vacío</span>. Programa un año entero en minutos.</h1>
+    <p class="lead">
+      Nexora Air automatiza la emisión de tu canal de TV 24/7: películas, series y novelas
+      organizadas en una parrilla de 365 días, con continuidad sin cortes, titulación musical,
+      salidas RTMP / SRT / NDI y control total desde una sola aplicación.
+    </p>
+    <div class="hero-cta">
+      <a class="btn" href="planificador/index.html">🗓️ Planificar un año de programación</a>
+      <a class="btn btn-ghost" href="#flujo">Ver el flujo de operación</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat c1"><b>365<span class="u"> días</span></b><span>Parrilla anual de películas, series y novelas generada con un clic</span></div>
+      <div class="stat c2"><b>24/7</b><span>Emisión continua con modo de espera, barras SMPTE y auto-conexión</span></div>
+      <div class="stat c3"><b>−90<span class="u">%</span></b><span>Costos de infraestructura frente a un playout tradicional en hardware</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FLUJO -->
+<section class="alt" id="flujo">
+  <div class="container">
+    <div class="section-head">
+      <div class="kicker">Diagrama general</div>
+      <h2>Flujo de operación automatizado</h2>
+      <p>De la biblioteca al aire en cinco pasos. El operador define la parrilla una vez;
+         el sistema se encarga de emitirla los 365 días del año sin intervención manual.</p>
+    </div>
+
+    <div class="flow">
+      <div class="flow-node">
+        <div class="ico">📚</div>
+        <h4>1 · Biblioteca</h4>
+        <p>Escaneo de archivos, metadatos TMDB, pósters, categorías y auto-clasificación de música.</p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node hot">
+        <div class="ico">🗓️</div>
+        <h4>2 · Planificador</h4>
+        <p>Genera la parrilla del año completo: franjas diarias, novelas al día, series por episodio y rotación de películas.</p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="ico">🎬</div>
+        <h4>3 · Playlist</h4>
+        <p>La parrilla alimenta la lista de emisión con horas fijas, tandas automáticas y marcadores in/out.</p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="ico">⚙️</div>
+        <h4>4 · Motor</h4>
+        <p>Motor FFmpeg productor/consumidor con empalme de bytes TS: cero reconexiones al cambiar de clip.</p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="ico">📡</div>
+        <h4>5 · Salidas</h4>
+        <p>RTMP, SRT, M3U8, UDP y NDI simultáneos hacia YouTube, Facebook, CDN o tu multiplexor.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLANIFICADOR DESTACADO -->
+<section id="planificador">
+  <div class="container">
+    <div class="section-head">
+      <div class="kicker">La herramienta estrella</div>
+      <h2>Planificador Anual de Parrilla</h2>
+      <p>El complemento que necesitabas para tu playout: diseña la programación de un año entero
+         de películas, series y novelas, revísala en el calendario y expórtala lista para emitir.</p>
+    </div>
+
+    <div class="tools">
+      <div class="tool featured">
+        <span class="tag">Nuevo</span>
+        <h3>365 días de programación en un clic</h3>
+        <p>
+          Define las franjas horarias de tu canal (novelas al mediodía y en prime time,
+          series por la tarde, películas de madrugada y fin de semana), carga tu catálogo
+          y genera la parrilla completa con reglas inteligentes:
+          <br>· Novelas emiten sus episodios en orden, sin saltos ni repeticiones.
+          <br>· Las series avanzan por temporada y episodio de forma lineal.
+          <br>· Las películas rotan sin repetirse hasta agotar el catálogo, con exclusiones por género y día.
+          <br>· Días especiales: maratones, estrenos de viernes, clásicos del domingo.
+        </p>
+        <a class="more" href="planificador/index.html">Abrir el Planificador →</a>
+      </div>
+      <div class="tool">
+        <span class="tag">Continuidad</span>
+        <h3>Emisión sin cortes 24/7</h3>
+        <p>Corte entre clips por empalme de timestamps globales, especulación del evento
+           siguiente y modo de espera con barras SMPTE si la lista se vacía.</p>
+        <span class="more">Motor FFmpeg V25.4</span>
+      </div>
+      <div class="tool">
+        <span class="tag">Metadatos</span>
+        <h3>TMDB y titulación</h3>
+        <p>Fichas con póster, sinopsis y año desde TMDB; zócalos automáticos para películas
+           y reconocimiento musical con lower-thirds broadcast.</p>
+        <span class="more">Fichas enriquecidas</span>
+      </div>
+      <div class="tool">
+        <span class="tag">Audio</span>
+        <h3>DSP broadcast</h3>
+        <p>Normalización EBU R128 a −23 LUFS, AGC, ecualizador multibanda y limitador True Peak
+           con presets para TV, radio FM y streaming.</p>
+        <span class="more">Presets listos para emisión</span>
+      </div>
+      <div class="tool">
+        <span class="tag">Control</span>
+        <h3>Registros As-Run</h3>
+        <p>Historial real de lo emitido con timecode, desfase y duración efectiva:
+           la prueba de auditoría de tu parrilla.</p>
+        <span class="more">Logs exportables</span>
+      </div>
+      <div class="tool">
+        <span class="tag">Emergencia</span>
+        <h4></h4>
+        <h3>Botón 🚨 EMERGENCIA</h3>
+        <p>Corte inmediato a contenido de respaldo ante cualquier incidencia en vivo,
+           con recuperación automática al estado anterior.</p>
+        <span class="more">Seguridad de emisión</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OPENMIX PARTNER -->
+<section class="alt" id="openmix">
+  <div class="container">
+    <div class="partner-band">
+      <div>
+        <div class="badges">
+          <span class="badge g">100% Gratuito</span>
+          <span class="badge c">GNU GPL v3</span>
+          <span class="badge v">Herramienta partner</span>
+        </div>
+        <h3>OpenMix — Producción en vivo, más posibilidades</h3>
+        <p>
+          Software libre de producción y realización de video en vivo: multicámara con flujo
+          Preview/Program, escenas y transiciones aceleradas por GPU, streaming simultáneo a
+          5 destinos RTMP/SRT, grabación multicapa, gráficos y zócalos, mezcla de audio con
+          buses y control remoto web desde tu teléfono.
+        </p>
+        <a class="btn" href="freesoft/openmix/index.html">Conocer OpenMix ↗</a>
+      </div>
+      <img src="assets/openmix-ui.jpg" alt="Interfaz de OpenMix: monitores Preview y Program, fuentes multicámara y mezclador de audio">
+    </div>
+  </div>
+</section>
+
+<!-- CASOS -->
+<section>
+  <div class="container">
+    <div class="section-head">
+      <div class="kicker">Canales de TV</div>
+      <h2>Hecho para todo tipo de parrilla</h2>
+      <p>Desde canales comunitarios hasta señales temáticas 24/7: si tienes contenido,
+         Nexora Air lo mantiene al aire.</p>
+    </div>
+    <div class="cases">
+      <div class="case"><div class="emoji">🍿</div><h4>Cine clásico</h4><p>Doblas de películas por franjas con rotación mensual.</p></div>
+      <div class="case"><div class="emoji">📺</div><h4>Series 24/7</h4><p>Temporadas completas emitidas en orden lineal.</p></div>
+      <div class="case"><div class="emoji">💃</div><h4>Novelas</h4><p>Episodios diarios puntuales, al día y sin huecos.</p></div>
+      <div class="case"><div class="emoji">🎵</div><h4>Música & clips</h4><p>Videoclips con titulación automática de artista y tema.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA FINAL -->
+<section id="contacto">
+  <div class="container">
+    <div class="cta-final">
+      <h2>La tecnología de automatización <span style="color:var(--accent)">ya es un hecho</span>.</h2>
+      <p>No adoptar las nuevas formas de programar un canal hará insostenible tu estación de TV.
+         Empieza por planificar tu parrilla del próximo año hoy mismo.</p>
+      <div class="hero-cta" style="justify-content:center">
+        <a class="btn" href="planificador/index.html">Planificar mi año →</a>
+        <a class="btn btn-ghost" href="https://github.com/TalaveraSama/TVPLAYOUT-PROPY" target="_blank" rel="noopener">Ver en GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div style="max-width:300px">
+        <a class="brand" href="index.html" style="margin-bottom:14px">
+          <span class="logo">N</span>
+          <span>Nexora Air<small>Playout broadcast</small></span>
+        </a>
+        <p>Plataforma de continuidad broadcast para Windows: programación, biblioteca
+           y salidas IP en un solo flujo optimizado para películas, series, novelas y videoclips.</p>
+      </div>
+      <div>
+        <h5>Producto</h5>
+        <ul>
+          <li><a href="planificador/index.html">Planificador Anual</a></li>
+          <li><a href="#flujo">Flujo de operación</a></li>
+          <li><a href="#herramientas">Herramientas</a></li>
+          <li><a href="https://github.com/TalaveraSama/TVPLAYOUT-PROPY/releases" target="_blank" rel="noopener">Descargas</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Software libre</h5>
+        <ul>
+          <li><a href="freesoft/openmix/index.html">OpenMix</a></li>
+          <li><a href="https://github.com/neri2tech/OpenMix" target="_blank" rel="noopener">Repositorio OpenMix ↗</a></li>
+          <li><a href="https://github.com/TalaveraSama/TVPLAYOUT-PROPY" target="_blank" rel="noopener">TVPLAYOUT-PROPY ↗</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Contacto</h5>
+        <ul>
+          <li><a href="https://github.com/TalaveraSama/TVPLAYOUT-PROPY/issues" target="_blank" rel="noopener">Reportar un issue</a></li>
+          <li><a href="#contacto">Solicitar demo</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Nexora Air · TVPLAYOUT-PROPY. Emitiendo 24/7.</span>
+      <span>OpenMix es una herramienta de terceros bajo licencia GNU GPL v3.</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
