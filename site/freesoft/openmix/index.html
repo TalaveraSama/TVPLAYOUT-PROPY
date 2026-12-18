@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OpenMix — Software gratuito de producción en vivo | PROPY TV</title>
-<meta name="description" content="OpenMix: software libre de producción y realización de video en vivo. Multicámara, escenas, streaming simultáneo, grabación, gráficos y control remoto. Gratis, GNU GPL v3.">
+<meta name="description" content="OpenMix: software libre de producción y realización de video en vivo inspirado en vMix 29. Multicámara, escenas, streaming simultáneo, grabación, gráficos y control remoto. Gratis, GNU GPL v3.">
 <link rel="stylesheet" href="../../assets/css/site.css">
 </head>
 <body>
@@ -41,8 +41,8 @@
     <p class="lead">
       <strong style="color:var(--txt)">OpenMix</strong> es un software de producción y realización de video en vivo
       que reúne en una sola aplicación herramientas para trabajar con múltiples cámaras, crear escenas,
-      transmitir y grabar. Un switcher multicámara open-architecture construido con Electron,
-      TypeScript, React, WebGL2 y FFmpeg.
+      transmitir y grabar. Un switcher multicámara open-architecture inspirado en vMix 29,
+      creado desde cero con Electron, TypeScript, React, WebGL2 y FFmpeg.
     </p>
     <div class="hero-cta">
       <a class="btn" href="https://github.com/neri2tech/OpenMix/releases" target="_blank" rel="noopener">⬇ Descargar v0.1.0</a>
@@ -70,36 +70,44 @@
         <div class="ico">🖥️</div>
         <h4>Realización multicámara</h4>
         <p>Conecta distintas fuentes de video y cambia entre ellas con flujo Preview y Program,
-           con monitores 16:9 y tally en vivo (naranja = Preview, verde = Program).</p>
+           con monitores 16:9 y tally en vivo (naranja = Preview, verde = Program) y Fade to
+           Black (FTB) programable con bloqueo de seguridad.</p>
       </div>
       <div class="feature">
         <div class="ico">✨</div>
         <h4>Escenas y transiciones</h4>
-        <p>Compón escenas y utiliza transiciones aceleradas por GPU: Cut, Fade, Zoom, Wipe,
-           Slide, Fly, Cube, VerticalWipe, Merge y más, con T-Bar y Auto Transition.</p>
+        <p>Compón escenas y utiliza 12 transiciones aceleradas por GPU: Cut, Fade, Zoom, Wipe,
+           Slide, Fly, CrossZoom, FlyRotate, Cube, VerticalWipe, VerticalSlide y Merge, con
+           T-Bar y Auto Transition de duración ajustable en milisegundos.</p>
       </div>
       <div class="feature">
         <div class="ico">📡</div>
         <h4>Streaming simultáneo</h4>
         <p>Envía tu señal a hasta 5 destinos RTMP o SRT al mismo tiempo: YouTube, Facebook,
-           Twitch, Kick, Vimeo o endpoints propios, con detección automática de codificador.</p>
+           Twitch, Kick, Vimeo o endpoints propios, con detección automática de codificador.
+           Modo Low-End PC: perfil 720p30 adaptativo y vista previa reducida para garantizar
+           60 FPS de cambio en equipos modestos.</p>
       </div>
       <div class="feature">
         <div class="ico">⏺️</div>
         <h4>Grabación</h4>
         <p>Graba la señal principal (PGM) y fuentes independientes (Clean ISO) en MP4, MKV,
-           MOV, TS, WebM, AVI o WAV, con Multi-Recorder por cámara.</p>
+           MOV, TS, WebM, AVI o WAV, con Multi-Recorder por cámara. Salvaguarda anti-ransomware:
+           si Windows bloquea la carpeta de destino, redirige la grabación al almacenamiento
+           del usuario.</p>
       </div>
       <div class="feature">
         <div class="ico">🏷️</div>
-        <h4>Gráficos y títulos</h4>
+        <h4>Gráficos, títulos y Escrituras</h4>
         <p>Capas gráficas independientes: zócalos, titulares, tickers, marcadores y textos
-           con animaciones de entrada/salida, más un diseñador visual de títulos integrado.</p>
+           con animaciones de entrada/salida y apagado automático. Diseñador visual de
+           títulos, motor de Escrituras con búsqueda instantánea de versículos y
+           vinculación de datos en vivo desde JSON, CSV y ficheros de texto.</p>
       </div>
       <div class="feature">
         <div class="ico">🎚️</div>
         <h4>Mezcla de audio</h4>
-        <p>Arquitectura multi-bus (Master, Aux A, Aux B, Auriculares) con Audio Follow Video,
+        <p>Arquitectura multi-bus (Master, Aux A, Aux B, Auriculares / Cue) con Audio Follow Video,
            ecualizador de 3 bandas, compresor, ganancia y paneo estéreo.</p>
       </div>
       <div class="feature">
@@ -117,7 +125,7 @@
       <div class="feature">
         <div class="ico">🎞️</div>
         <h4>Reproducción de medios</h4>
-        <p>Reproducción nativa y convertida de MP4, MKV, MOV, AVI, TS, WebM, MP3, WAV, AAC y FLAC,
+        <p>Reproducción nativa y convertida de MP4, MKV, MOV, AVI, TS, WebM, WMV, MP3, WAV, AAC y FLAC,
            con reparación automática de audio mudo y botón Relink File… ante archivos ilegibles.</p>
       </div>
     </div>
@@ -202,6 +210,52 @@
       <a class="btn" href="https://github.com/neri2tech/OpenMix/releases" target="_blank" rel="noopener">Ver todos los releases ↗</a>
       <a class="btn btn-ghost" href="https://github.com/neri2tech/OpenMix#-verify-your-download" target="_blank" rel="noopener">Cómo verificar tu descarga</a>
     </div>
+
+    <div class="verify-box">
+      <h4>🔐 Verifica tu descarga</h4>
+      <p>Cada release incluye <code>SHA256SUMS.txt</code> con los checksums de todos los paquetes:</p>
+      <pre># Windows (PowerShell)
+Get-FileHash -Algorithm SHA256 "OpenMix Setup 0.1.0.exe"
+
+# macOS / Linux
+sha256sum -c SHA256SUMS.txt
+# o
+shasum -a 256 OpenMix-0.1.0.dmg</pre>
+    </div>
+  </div>
+</section>
+
+<!-- DESDE EL CÓDIGO -->
+<section>
+  <div class="container">
+    <div class="section-head" style="margin-inline:auto; text-align:center">
+      <div class="kicker">Getting Started</div>
+      <h2>Compilar desde el código</h2>
+      <p>Requisitos: Node.js v20 o superior y FFmpeg en el <code style="color:var(--accent)">PATH</code>
+         del sistema (o la variable <code style="color:var(--accent)">OPENMIX_FFMPEG</code>).</p>
+    </div>
+    <div class="code-cols">
+      <div class="code-col">
+        <h4>📥 Instalar y probar</h4>
+        <pre>git clone https://github.com/neri2tech/OpenMix.git
+cd openmix
+npm install
+
+npm run typecheck
+npm test</pre>
+      </div>
+      <div class="code-col">
+        <h4>🛠️ Compilar y lanzar</h4>
+        <pre># Construye main, preload y renderer
+npm run build:all
+
+# Lanza la aplicación
+npm run launch
+
+# En Windows también:
+run.bat</pre>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -261,6 +315,8 @@
           <li><a href="https://github.com/neri2tech/OpenMix" target="_blank" rel="noopener">Repositorio ↗</a></li>
           <li><a href="https://github.com/neri2tech/OpenMix/releases" target="_blank" rel="noopener">Releases ↗</a></li>
           <li><a href="https://github.com/neri2tech/OpenMix/blob/main/LICENSE" target="_blank" rel="noopener">Licencia GPL-3.0 ↗</a></li>
+          <li><a href="https://github.com/neri2tech/OpenMix/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">Licencias de terceros ↗</a></li>
+          <li><a href="https://github.com/neri2tech/OpenMix/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribuir ↗</a></li>
         </ul>
       </div>
       <div>
