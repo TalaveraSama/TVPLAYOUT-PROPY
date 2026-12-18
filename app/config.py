@@ -22,7 +22,7 @@ ROOT = _runtime_root()
 # V25 estrena una identidad propia. Estos nombres también centralizan el
 # empaquetado para que la UI, las salidas y el instalador no vuelvan a divergir.
 APP_NAME = "PROPY TV"
-APP_VERSION = "V26.0.0"
+APP_VERSION = "V26.1.0"
 APP_SLUG = "PropyTV"
 APP_ID = "io.propy.tv"
 IS_WINDOWS = os.name == "nt"

@@ -1,10 +1,19 @@
-# PROPY TV V26.0.0 — continuidad broadcast 24/7
+# PROPY TV V26.1.0 — continuidad broadcast 24/7
 
 <p align="center">
   <img src="assets/logo.png" alt="PROPY TV" width="180">
 </p>
 
 **PROPY TV** es la plataforma de continuidad broadcast para Windows que une programación, biblioteca y salidas IP en un solo flujo optimizado para películas, videos musicales y eventos en vivo. V26 conserva y migra las bibliotecas de TVPlayout PRO.
+
+## Novedades de V26.1.0
+
+- **Página OpenMix sincronizada con el repositorio oficial**
+  (`neri2tech/OpenMix@main`): tagline *inspirado en vMix 29*, Fade to Black
+  con bloqueo, las 12 transiciones completas, Modo Low-End PC, salvaguarda
+  anti-ransomware, motor de Escrituras, bloque de verificación SHA256,
+  sección *Getting Started* para compilar desde el código y enlaces de
+  contribución en el pie.
 
 ## Novedades de V26.0.0
 
@@ -164,7 +173,7 @@ se mantiene dentro de ese margen con un tamaño profesional predeterminado del 1
 
 ### Setup todo-en-uno (recomendado)
 
-Descarga y abre **`Setup_PropyTV_V26.0.0.exe`** desde la release V26. No
+Descarga y abre **`Setup_PropyTV_V26.1.0.exe`** desde la release V26.1. No
 requiere instalar Python, Qt, PyAV ni FFmpeg por separado. Se instala por usuario
 en `%LOCALAPPDATA%\Programs\PropyTV`, crea accesos directos y migra los datos
 de una instalación anterior.
