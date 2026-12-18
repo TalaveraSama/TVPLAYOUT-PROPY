@@ -2,7 +2,7 @@
 
 Problema que resuelve: si la aplicación se cierra (o muere) mientras FFmpeg
 está emitiendo por RTMP, el proceso hijo queda huérfano y el servidor sigue
-recibiendo la señal para siempre — el operador cierra Nexora Air y vMix
+recibiendo la señal para siempre — el operador cierra PROPY TV y vMix
 sigue viendo el stream.
 
 Estrategia por plataforma:
@@ -20,7 +20,7 @@ import os
 import subprocess
 import threading
 
-log = logging.getLogger("nexora.proc")
+log = logging.getLogger("propy.proc")
 
 _IS_WINDOWS = os.name == "nt"
 

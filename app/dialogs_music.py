@@ -101,7 +101,7 @@ class MusicTitlingDialog(QDialog):
 
     def __init__(self, parent=None, settings: Dict[str, Any] | None = None):
         super().__init__(parent)
-        self.setWindowTitle("Titulación de Videos Musicales en Vivo — Nexora Air")
+        self.setWindowTitle("Titulación de Videos Musicales en Vivo — PROPY TV")
         self.settings = dict(settings or {})
         _prepare_resizable_dialog(self, 680, 720, 580, 500)
         self._init_ui()
@@ -214,7 +214,7 @@ class MusicTitlingDialog(QDialog):
         self.style_combo = QComboBox()
         self.style_combo.addItem("Modern Glassmorphism (Translúcido)", "glass")
         self.style_combo.addItem("MTV / Telehit Clásico (Borde de color)", "classic_mtv")
-        self.style_combo.addItem("Neon Cyber (Acentos Nexora Air)", "neon")
+        self.style_combo.addItem("Neon Cyber (Acentos PROPY TV)", "neon")
         self.style_combo.addItem("Compact Minimal (Minimalista)", "compact")
         self.style_combo.currentIndexChanged.connect(self._on_values_changed)
         form_style.addRow("Estilo Visual:", self.style_combo)

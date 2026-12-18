@@ -1,4 +1,4 @@
-# Sitio Nexora Air (estilo AutoPlayOut)
+# Sitio PROPY TV (estilo AutoPlayOut)
 
 Sitio estático de tres páginas inspirado en [autoplayout.com](https://autoplayout.com/)
 y su sección de software libre, con la información técnica de OpenMix tomada del
@@ -22,7 +22,7 @@ repositorio [neri2tech/OpenMix](https://github.com/neri2tech/OpenMix).
   filtrable (búsqueda, tipo, mes, repeticiones), catálogo editable y estadísticas.
 - **Exportación:** CSV (UTF-8 con BOM, separador `;` para Excel en español) y
   JSON con metadatos, reglas, franjas, catálogo y programación completa.
-- Los cambios se guardan en `localStorage` (`nexora-planner-v1`).
+- Los cambios se guardan en `localStorage` (`propy-planner-v1`).
 
 Por defecto el motor planifica **2027 con 6 franjas**: 722 episodios de novela,
 418 de serie y 730 películas ≈ **2138 horas** (validado en

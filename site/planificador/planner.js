@@ -1,5 +1,5 @@
 /* ============================================================
-   Planificador Anual de Parrilla — Nexora Air
+   Planificador Anual de Parrilla — PROPY TV
    Genera 365 días de programación (películas, series, novelas)
    a partir de franjas horarias + catálogo + reglas.
    ============================================================ */
@@ -12,7 +12,7 @@
   const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
   const DIAS_CORTO = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
   const DOW_BTN = [["L",1],["M",2],["X",3],["J",4],["V",5],["S",6],["D",0]];
-  const LS_KEY = "nexora-planner-v1";
+  const LS_KEY = "propy-planner-v1";
 
   /* ---------------- Estado por defecto ---------------- */
   const defaults = () => ({
@@ -507,7 +507,7 @@
 
   function exportJSON() {
     const payload = {
-      meta: { app: "Nexora Air — Planificador Anual", channel: S.channel, year: S.year,
+      meta: { app: "PROPY TV — Planificador Anual", channel: S.channel, year: S.year,
               generatedAt: new Date().toISOString(), items: schedule.length },
       rules: S.rules, franjas: S.slots, novelaStart: S.novelaStart,
       catalogo: { novelas: S.novelas, series: S.series, peliculas: S.peliculas },

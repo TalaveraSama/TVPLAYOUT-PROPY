@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build-and-publish:
-    name: Build and publish Nexora Air
+    name: Build and publish PROPY TV
     runs-on: windows-latest
     timeout-minutes: 60
 
@@ -67,7 +67,7 @@ jobs:
 
           Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$v"
           Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag"
-          Add-Content -Path $env:GITHUB_OUTPUT -Value "setup=Setup_NexoraAir_$v.exe"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "setup=Setup_PropyTV_$v.exe"
           Write-Host "Versión: $v - tag: $tag"
 
       - name: Build offline Setup
@@ -109,10 +109,10 @@ jobs:
           Write-Host "Creando la release $tag..."
           if (Test-Path $notes) {
             gh release create $tag --repo $env:GITHUB_REPOSITORY `
-              --title "Nexora Air ${{ steps.ver.outputs.version }}" --notes-file $notes
+              --title "PROPY TV ${{ steps.ver.outputs.version }}" --notes-file $notes
           } else {
             gh release create $tag --repo $env:GITHUB_REPOSITORY `
-              --title "Nexora Air ${{ steps.ver.outputs.version }}" --generate-notes
+              --title "PROPY TV ${{ steps.ver.outputs.version }}" --generate-notes
           }
           if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la release $tag" }
 

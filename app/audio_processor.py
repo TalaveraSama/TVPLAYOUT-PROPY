@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict
 
-log = logging.getLogger("nexora.audio")
+log = logging.getLogger("propy.audio")
 
 # Presets profesionales de audio para televisión y streaming
 AUDIO_PRESETS = {

@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Nexora Air V25.3.2
+title PROPY TV V26.0.0
 if not exist ".venv\Scripts\pythonw.exe" (
   echo No existe el entorno virtual.
   echo Ejecuta INSTALL.bat primero.

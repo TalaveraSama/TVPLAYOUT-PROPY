@@ -32,7 +32,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QGuiApplication, 
 
 from .config import CACHE_DIR, FFMPEG_PATH, FFPROBE_PATH
 
-log = logging.getLogger("nexora.music")
+log = logging.getLogger("propy.music")
 
 MUSIC_CACHE = CACHE_DIR / "music_titling"
 MUSIC_CACHE.mkdir(parents=True, exist_ok=True)
@@ -170,7 +170,7 @@ def recognize_audd(audio_path: str, api_token: str) -> Optional[Dict[str, str]]:
             data=bytes(body),
             headers={
                 "Content-Type": f"multipart/form-data; boundary={boundary}",
-                "User-Agent": "Nexora-Air-Playout/25",
+                "User-Agent": "PropyTV-Playout/26",
             },
         )
         with urllib.request.urlopen(req, timeout=12) as resp:
@@ -216,7 +216,7 @@ def recognize_acoustid(audio_path: str, client_key: str) -> Optional[Dict[str, s
             f"https://api.acoustid.org/v2/lookup?client={urllib.parse.quote(client_key)}"
             f"&meta=recordings+releasegroups+compress&duration={duration}&fingerprint={urllib.parse.quote(fingerprint)}"
         )
-        req = urllib.request.Request(url, headers={"User-Agent": "Nexora-Air-Playout/25"})
+        req = urllib.request.Request(url, headers={"User-Agent": "PropyTV-Playout/26"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             res_data = json.loads(resp.read().decode("utf-8", "replace"))
 
@@ -289,7 +289,7 @@ def recognize_acrcloud(audio_path: str, host: str, key: str, secret: str) -> Opt
         url = f"https://{host}{http_uri}" if not host.startswith("http") else f"{host}{http_uri}"
         req = urllib.request.Request(url, data=bytes(body), headers={
             "Content-Type": f"multipart/form-data; boundary={boundary}",
-            "User-Agent": "Nexora-Air-Playout/25",
+            "User-Agent": "PropyTV-Playout/26",
         })
         with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8", "replace"))

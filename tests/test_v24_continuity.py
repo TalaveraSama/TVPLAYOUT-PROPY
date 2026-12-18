@@ -62,9 +62,10 @@ def test_identifiers_are_two_files_and_excluded_from_non_content():
     dialog = _read("app", "dialogs.py")
     assert "identifier_in_path" in playout and "identifier_out_path" in playout
     assert 'self.identifier_categories = {"Películas", "Música"}' in playout
-    assert "Identificador de entrada" in dialog and "Identificador de salida" in dialog
-    assert "Publicidad, filler ni slate" in dialog
+    assert "Identificador de entrada" in playout and "Identificador de salida" in playout
+    assert '"Publicidad", "Tanda", "Identificador", "Filler", "Slate"' in playout
     assert "_transient_identifier=True" in playout
+    assert "Identificadores (se reproducen DESPUÉS)" in dialog
 
 
 def test_identifiers_follow_all_outputs_through_the_normal_on_start_callback():
@@ -72,7 +73,9 @@ def test_identifiers_follow_all_outputs_through_the_normal_on_start_callback():
     window = _read("app", "main_window.py")
     assert 'self.play_index(bumper_index, f"identifier-{phase}", _internal=True)' in playout
     assert "for cb in list(self.on_start_callbacks)" in playout
-    assert "self.output.sync_items(self.ctrl.export_items(), index, force_jump=True, start_offset=start_offset)" in window
+    assert "self.output.sync_items(" in window
+    assert "force_jump=not same_content" in window
+    assert "start_offset=start_offset if not same_content else 0.0" in window
 
 
 def test_pyav_receives_resume_source_offset_and_preserves_buffer_path():
@@ -527,18 +530,18 @@ def test_full_windows_installer_bundles_runtime_and_migrates_previous_data():
     gitignore = _read(".gitignore")
     docs = _read("BUILD.md")
     version = re.search(r'APP_VERSION = "([^"]+)"', cfg).group(1)
-    assert version == "V24.3.9"
-    assert f'APP_VERSION = "{version}"' in builder
+    assert version == "V26.0.0"
+    assert "APP_VERSION = _app_version_from_config()" in builder
     assert 'SETUP_NAME = f"Setup_{APP_SLUG}_{APP_VERSION}.exe"' in builder
-    assert f"Setup_NexoraAir_{version}.exe" in docs
+    assert f"Setup_PropyTV_{version}.exe" in docs
     assert "build_windows_setup.py all" in build_installer
     assert 'PYTHON_VERSION = "3.13.2"' in builder
     assert 'PYSIDE_VERSION = "6.8.3"' in builder
     assert "PySide6_Essentials" in builder and "PySide6_Addons" in builder
     assert "pythonw.exe" in builder and "ffmpeg.exe" in builder and "ffprobe.exe" in builder
     assert "SetCompressor /SOLID lzma" in builder and "RequestExecutionLevel user" in builder
-    assert "TVPlayoutPRO\\tvplayout.db" in builder and "nexora-air.db" in builder
-    assert "NexoraAir.exe" in build_portable and "mpv-x86_64\\mpv.exe" in build_portable
+    assert "TVPlayoutPRO\\tvplayout.db" in builder and "propy-tv.db" in builder
+    assert "PropyTV.exe" in build_portable and "mpv-x86_64\\mpv.exe" in build_portable
     assert ".installer-build/" in gitignore and "vendor/" in gitignore
     assert "build_windows_setup.py all" in docs
 
@@ -1115,12 +1118,15 @@ def test_tmdb_queries_are_cleaned_before_searching():
 
 def test_v25_installer_wrapper_uses_reproducible_pypi_builder():
     """V25: el BAT sólo delega al builder fijado y no descarga de SourceForge."""
+    import re
     bat = _read("installer", "BUILD_INSTALLER.bat")
     builder = _read("installer", "build_windows_setup.py")
     assert 'set "PY_CMD=py -3"' in bat and 'set "PY_CMD=python"' in bat
     assert "%PY_CMD% installer\\build_windows_setup.py all" in bat
     assert "if errorlevel 1" in bat and "Instala NSIS 3" in bat
-    assert "Setup_NexoraAir_V24.3.9.exe" in bat
+    cfg = _read("app", "config.py")
+    version = re.search(r'APP_VERSION = "([^"]+)"', cfg).group(1)
+    assert f"Setup_PropyTV_{version}.exe" in bat
     assert 'PYTHON_EMBED_PACKAGE = "3.13.0"' in builder
     assert 'FFMPEG_PACKAGE_VERSION = "1.1.0"' in builder
     assert 'pypi_wheel("ffmpeg-binaries", FFMPEG_PACKAGE_VERSION)' in builder

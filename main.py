@@ -1,4 +1,4 @@
-"""Punto de entrada de Nexora Air."""
+"""Punto de entrada de PROPY TV."""
 import sys
 import traceback
 

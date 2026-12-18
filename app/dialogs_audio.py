@@ -44,7 +44,7 @@ class AudioProcessorDialog(QDialog):
 
     def __init__(self, parent=None, settings: Dict[str, Any] | None = None):
         super().__init__(parent)
-        self.setWindowTitle("Procesador de Audio Profesional — Nexora Air")
+        self.setWindowTitle("Procesador de Audio Profesional — PROPY TV")
         self.settings = dict(settings or {})
         _prepare_resizable_dialog(self, 640, 680, 560, 460)
         self._init_ui()

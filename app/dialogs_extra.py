@@ -393,7 +393,7 @@ class OutputProfilesDialog(QDialog):
         hints = {
             "RTMP": "rtmp://host/app/clave  o  rtmps://host/app/clave",
             "SRT": "srt://host:9000?mode=caller&latency=200000",
-            "NDI": "Nombre NDI visible en la red, por ejemplo Nexora Air",
+            "NDI": "Nombre NDI visible en la red, por ejemplo PROPY TV",
         }
         self.target.setPlaceholderText(hints.get(protocol, "Destino"))
 

@@ -68,7 +68,7 @@ eval(src);
 document._ready();
 
 // --- Validaciones ---
-const json = JSON.parse(store["nexora-planner-v1"]);
+const json = JSON.parse(store["propy-planner-v1"]);
 const kpis = {
   days: registry["#k-days"].textContent,
   items: registry["#k-items"].textContent,

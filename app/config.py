@@ -21,10 +21,10 @@ def _runtime_root():
 ROOT = _runtime_root()
 # V25 estrena una identidad propia. Estos nombres también centralizan el
 # empaquetado para que la UI, las salidas y el instalador no vuelvan a divergir.
-APP_NAME = "Nexora Air"
-APP_VERSION = "V25.5.0"
-APP_SLUG = "NexoraAir"
-APP_ID = "io.nexora.air"
+APP_NAME = "PROPY TV"
+APP_VERSION = "V26.0.0"
+APP_SLUG = "PropyTV"
+APP_ID = "io.propy.tv"
 IS_WINDOWS = os.name == "nt"
 
 
@@ -68,12 +68,12 @@ _load_env_file()
 
 # ``TVPLAYOUT_DB`` y ``tvplayout.db`` siguen admitidos para actualizar sin
 # perder la biblioteca de TVPlayout PRO. Las instalaciones nuevas usan el
-# nombre de Nexora Air; el instalador V25 se encarga además de copiar los datos
+# nombre de PROPY TV; el instalador se encarga además de copiar los datos
 # desde la carpeta antigua cuando cambia el directorio del programa.
 _legacy_db = ROOT / "tvplayout.db"
-_default_db = ROOT / "nexora-air.db"
+_default_db = ROOT / "propy-tv.db"
 DB_PATH = Path(
-    os.environ.get("NEXORA_AIR_DB")
+    os.environ.get("PROPY_TV_DB")
     or os.environ.get("TVPLAYOUT_DB")
     or (_legacy_db if _legacy_db.is_file() and not _default_db.is_file() else _default_db)
 )
