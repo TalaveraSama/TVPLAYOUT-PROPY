@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM PROPY TV V26.0.0 - Empaquetado portable para Windows x64
+REM PROPY TV V26.1.0 - Empaquetado portable para Windows x64
 REM Renombra el ejecutable heredado TVPlayoutPRO.exe como PropyTV.exe.
 REM
 REM Genera una distribución onedir profesional en:
@@ -14,7 +14,7 @@ REM ============================================================================
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 
-set "APP_VERSION=V26.0.0"
+set "APP_VERSION=V26.1.0"
 set "VENV=.venv-build"
 set "PYEXE=%VENV%\Scripts\python.exe"
 set "OUT=%~dp0dist\PropyTV"

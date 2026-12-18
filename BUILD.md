@@ -1,4 +1,4 @@
-# Empaquetar PROPY TV V26.0.0 para Windows
+# Empaquetar PROPY TV V26.1.0 para Windows
 
 ## Instalador offline todo-en-uno (recomendado)
 
@@ -17,13 +17,13 @@ installer\BUILD_INSTALLER.bat
 La salida es:
 
 ```text
-dist/Setup_PropyTV_V26.0.0.exe
-dist/Setup_PropyTV_V26.0.0.exe.sha256
+dist/Setup_PropyTV_V26.1.0.exe
+dist/Setup_PropyTV_V26.1.0.exe.sha256
 ```
 
 El Setup contiene, sin instalaciones manuales en el equipo destino:
 
-- PROPY TV V26.0.0 y los launchers `PropyTV.exe` / `PropyTV-Console.exe`.
+- PROPY TV V26.1.0 y los launchers `PropyTV.exe` / `PropyTV-Console.exe`.
 - Python 3.13.2 embebido.
 - PySide6 6.8.3 y Shiboken.
 - PyAV 16 con sus bibliotecas multimedia.

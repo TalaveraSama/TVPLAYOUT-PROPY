@@ -1,7 +1,7 @@
 ; ============================================================================
-; PROPY TV V26.0.0 — Instalador completo para Windows
+; PROPY TV V26.1.0 — Instalador completo para Windows
 ;
-; Genera UN SOLO Setup_PropyTV_V26.0.0.exe que instala:
+; Genera UN SOLO Setup_PropyTV_V26.1.0.exe que instala:
 ;   • PropyTV.exe  (aplicación PySide6 + PyAV congelada, carpeta _internal)
 ;   • ffmpeg.exe, ffprobe.exe y mpv.exe en la RAÍZ del programa
 ;   • Opcional: NDI Runtime x64 y VLC (se empaquetan si están en vendor\)
@@ -16,7 +16,7 @@
 ; ============================================================================
 
 #define MyAppName "PROPY TV"
-#define MyAppVersion "V26.0.0"
+#define MyAppVersion "V26.1.0"
 #define MyAppPublisher "PROPY TV"
 #define MyAppExeName "PropyTV.exe"
 #define MyAppId "{7A4C2E90-3B1D-4F5A-8C2E-9D0B1A2C3E4F}"

@@ -6,7 +6,7 @@ set "VENV=.venv"
 set "PYTHON_EXE=%VENV%\Scripts\python.exe"
 
 echo ================================================
-echo   PROPY TV V26.0.0 - INSTALADOR
+echo   PROPY TV V26.1.0 - INSTALADOR
 echo ================================================
 echo.
 

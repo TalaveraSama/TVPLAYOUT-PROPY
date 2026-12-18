@@ -1,4 +1,4 @@
-"""Pruebas de release de PROPY TV V26.0.0."""
+"""Pruebas de release de PROPY TV V26.1.0."""
 from __future__ import annotations
 
 import os

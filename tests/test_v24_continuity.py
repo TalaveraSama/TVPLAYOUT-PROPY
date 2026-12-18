@@ -530,7 +530,7 @@ def test_full_windows_installer_bundles_runtime_and_migrates_previous_data():
     gitignore = _read(".gitignore")
     docs = _read("BUILD.md")
     version = re.search(r'APP_VERSION = "([^"]+)"', cfg).group(1)
-    assert version == "V26.0.0"
+    assert version == "V26.1.0"
     assert "APP_VERSION = _app_version_from_config()" in builder
     assert 'SETUP_NAME = f"Setup_{APP_SLUG}_{APP_VERSION}.exe"' in builder
     assert f"Setup_PropyTV_{version}.exe" in docs

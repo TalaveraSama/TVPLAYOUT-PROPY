@@ -4,7 +4,7 @@ cd /d "%~dp0.."
 
 echo.
 echo ============================================================
-echo   PROPY TV V26.0.0 - INSTALADOR TODO-EN-UNO WINDOWS X64
+echo   PROPY TV V26.1.0 - INSTALADOR TODO-EN-UNO WINDOWS X64
 echo ============================================================
 echo.
 
@@ -29,7 +29,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [OK] dist\Setup_PropyTV_V26.0.0.exe
+echo [OK] dist\Setup_PropyTV_V26.1.0.exe
 echo      Runtime Python, PySide6, PyAV y FFmpeg incluidos.
 echo      Migra automaticamente los datos de TVPlayout PRO.
 endlocal
