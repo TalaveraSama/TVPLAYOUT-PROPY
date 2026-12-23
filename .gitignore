@@ -1,27 +1,10 @@
-# Python
-__pycache__/
-*.pyc
-.venv/
-.venv-build/
-venv/
-build/
-dist/
-.installer-build/
-# Datos en tiempo de ejecución
-logs/
-cache/
-*.db-wal
-*.db-shm
+__pycache__
+.mypy_cache
+.pytest_cache
 .env
-# Binarios (no se versionan)
-ffmpeg.exe
-ffprobe.exe
-ffplay.exe
-mpv-x86_64/mpv.exe
-mpv-x86_64/*.dll
-bin/
-ffmpeg/
-vendor/
-# Sistema
-Thumbs.db
-.DS_Store
+frontend/node_modules
+
+storage/
+settings/*.py
+/plugins/
+backend/dist/

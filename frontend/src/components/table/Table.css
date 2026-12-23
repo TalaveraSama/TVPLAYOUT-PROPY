@@ -1,0 +1,202 @@
+.nb-table {
+  --progress: 0%;
+
+  overflow: auto;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+    }
+
+    tr {
+      outline: none !important;
+    }
+
+    tbody {
+      tr {
+        border-left: 2px solid var(--color-surface-02);
+      }
+    }
+
+    td,
+    th {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      height: 24px;
+    }
+
+    td {
+      padding: 0 8px;
+      max-width: 300px;
+      color: var(--color-text);
+      user-select: none;
+    }
+
+    th div {
+      padding: 0 8px;
+      font-weight: bold;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      user-drag: none;
+      .icon {
+        font-size: 22px;
+      }
+    }
+
+    td div {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+    }
+
+    thead {
+      tr {
+        background-color: var(--color-surface-03);
+      }
+
+      th {
+        text-align: left;
+        background-color: var(--color-surface-03);
+        position: sticky;
+        top: 0;
+        /* body rows are position: relative, keep the header above them */
+        z-index: 2;
+        outline: 2px solid var(--color-surface-02);
+        /* no outline at the bottom: it would cover the top of the first row */
+        clip-path: inset(-2px -2px 0 -2px);
+
+        &.sortable div {
+          cursor: pointer;
+        }
+
+        .resize-handle {
+          position: absolute;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          width: 6px;
+          cursor: col-resize;
+          touch-action: none;
+
+          &:hover {
+            background-color: var(--color-surface-05);
+          }
+        }
+      }
+
+      /* if this is used, left colored border is visible in the corner of the table header, which looks bad */
+      /* :first-child { */
+      /*   border-top-left-radius: 4px; */
+      /* } */
+
+      :last-child {
+        border-top-right-radius: 4px;
+        border-right: 0;
+      }
+    }
+
+    tbody {
+      &:focus,
+      &:focus-visible {
+        outline: none;
+      }
+
+      tr {
+        border-bottom: 1px solid var(--color-surface-03);
+      }
+
+      td {
+        hr {
+          margin: 0;
+          border: 0;
+          border-top: 1px solid var(--color-surface-05);
+        }
+
+        &.action {
+          padding: 0;
+          button {
+            min-height: 18px;
+            max-height: 28px;
+            width: 100%;
+            background: transparent;
+            border: 1px solid #666688;
+            align-items: center;
+          }
+        }
+
+        &.dim {
+          font-size: 0.8em;
+          color: var(--color-text-dim);
+        }
+      }
+
+      tr {
+        position: relative;
+        cursor: pointer;
+        background-color: transparent;
+        &:hover {
+          background-color: var(--color-surface-03);
+        }
+
+        &.selected {
+          background-color: var(--color-surface-05);
+          color: var(--color-text-hl);
+
+          &:hover {
+            background-color: var(--color-surface-06);
+          }
+        }
+
+        /* Progress bar drawn as a background paint layer on the row
+           itself, not a generated ::before box - any generated content
+           attached to a table-row shifts the row's cells rightward
+           (even when absolutely positioned), so the bar can't be a
+           pseudo-element. Cells have no background-color of their own,
+           so this paints through underneath them. */
+        &.has-progress {
+          background-image: linear-gradient(
+            to right,
+            color-mix(in srgb, var(--color-violet) 20%, transparent) 0 100%
+          );
+          background-repeat: no-repeat;
+          background-size: var(--progress) 100%;
+          transition: background-size 1s linear;
+        }
+      }
+
+      /* Spacer rows of virtual tables stand for the rows not rendered */
+      tr.spacer {
+        border: 0;
+        cursor: default;
+
+        &:hover {
+          background-color: transparent;
+        }
+
+        td {
+          height: auto;
+          padding: 0;
+        }
+      }
+
+      .drop-highlight {
+        td {
+          border-bottom: 1px solid var(--color-cyan);
+        }
+      }
+    }
+  }
+}
+
+/* Rows of virtual tables have a fixed height (ROW_HEIGHT in VirtualRows.tsx) */
+.nb-table.virtual table tbody tr[data-index] {
+  height: 25px;
+}
