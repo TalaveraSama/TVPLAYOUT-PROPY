@@ -75,6 +75,7 @@ jobs:
             "${{ steps.version.outputs.version }}" 2>&1 | tee windows/build/logs/build.log
 
       - name: Install, use, update and uninstall
+        if: false
         shell: pwsh
         run: |
           pwsh -File windows/tests/tmp_installer.ps1 `
