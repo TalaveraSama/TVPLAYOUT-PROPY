@@ -17,7 +17,7 @@ from nebula.activity import add_save_activities
 from nebula.context import require_access
 from nebula.enum import ContentType, MediaType, ObjectStatus, ObjectTypeId
 from nebula.exceptions import ConflictException
-from nebula.helpers.aux import delete_aux
+from nebula.helpers.aux_data import delete_aux
 from nebula.messaging import msg
 from nebula.objects.asset.access import (
     asset_acl,
@@ -326,6 +326,7 @@ class Asset(BaseObject):
         if not path:
             return None
         rel_path = os.path.relpath(path, playout_config.playout_dir)
-        if rel_path == os.curdir or rel_path.partition(os.sep)[0] == os.pardir:
+        rel_path = rel_path.replace(os.sep, "/")  # playout servers use slashes
+        if rel_path == os.curdir or rel_path.partition("/")[0] == os.pardir:
             return None
         return rel_path

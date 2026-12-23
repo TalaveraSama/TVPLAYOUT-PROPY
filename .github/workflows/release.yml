@@ -1,5 +1,8 @@
 name: Publish a new version
 
+# To the Docker Hub and PyPI of Nebula, so only from its own repository.
+# The releases of this fork are made by windows.yml.
+
 on:
   push:
     branches: [ "main" ]
@@ -8,7 +11,7 @@ on:
 
 jobs:
   merge:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.repository == 'nebulabroadcast/nebula' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -38,7 +41,7 @@ jobs:
   build:
     needs: merge
     # merge is skipped on a push to main
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ github.repository == 'nebulabroadcast/nebula' && !failure() && !cancelled() }}
     runs-on: ubuntu-latest
 
     steps:
@@ -84,7 +87,7 @@ jobs:
 
   pypi:
     needs: merge
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ github.repository == 'nebulabroadcast/nebula' && !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     # Trusted publishing: pypi.org trusts this workflow and environment
     environment: pypi

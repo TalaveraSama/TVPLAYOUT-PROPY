@@ -110,7 +110,8 @@ class UploadMedia(APIRequest):
                 nebula.log.error(f"Unable to remove temp file {temp_path}")
             return
 
-        os.rename(temp_path, target_path)
+        # Unlike rename, replaces an existing file on Windows too
+        os.replace(temp_path, target_path)
         if direct:
             if parsed_request.extension != os.path.splitext(asset["path"])[1][1:]:
                 nebula.log.warning(

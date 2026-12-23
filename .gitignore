@@ -8,3 +8,6 @@ storage/
 settings/*.py
 /plugins/
 backend/dist/
+
+windows/build/
+windows/dist/

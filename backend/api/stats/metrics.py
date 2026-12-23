@@ -91,10 +91,10 @@ async def service_metrics(now: float) -> list[str]:
 
 
 def storage_samples() -> list[Sample]:
-    # configured storages plus /mnt/<site>_NN without settings (local mounts)
+    # configured storages plus <mount_dir>/<site>_NN without settings (local mounts)
     ids = {s.id for s in nebula.settings.storages}
     prefix = f"{nebula.config.site_name}_"
-    for name in os.listdir("/mnt"):
+    for name in os.listdir(nebula.config.mount_dir):
         if name.startswith(prefix) and name.removeprefix(prefix).isdigit():
             ids.add(int(name.removeprefix(prefix)))
     samples: list[Sample] = []

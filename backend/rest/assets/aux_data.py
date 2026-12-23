@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 import nebula
 from nebula.enum import ObjectTypeId
-from nebula.helpers.aux import delete_aux, get_aux, put_aux
+from nebula.helpers.aux_data import delete_aux, get_aux, put_aux
 from rest.assets.common import PREFIX, AssetId, AuxKey
 from rest.assets.models import AUX_MODELS
 

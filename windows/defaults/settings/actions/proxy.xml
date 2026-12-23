@@ -1,0 +1,21 @@
+<!-- Copia ligera (H.264, 640x360) de cada vídeo, para verlo en el navegador -->
+<settings>
+    <allow_if>True</allow_if>
+    <create_if><![CDATA[asset["content_type"] == ContentType.VIDEO and asset["status"] == ObjectStatus.ONLINE]]></create_if>
+    <start_if><![CDATA[asset["status"] == ObjectStatus.ONLINE and "video/codec" in asset.meta]]></start_if>
+    <skip_if>asset.has_proxy</skip_if>
+    <task mode="ffmpeg">
+        <param name="vf">"scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:-1:-1,setsar=1"</param>
+        <param name="pix_fmt">"yuv420p"</param>
+        <param name="c:v">"libx264"</param>
+        <param name="preset:v">"fast"</param>
+        <param name="crf">26</param>
+        <param name="g">5</param>
+        <param name="c:a">"aac"</param>
+        <param name="b:a">"128k"</param>
+        <param name="ac">2</param>
+        <param name="ar">48000</param>
+        <param name="movflags">"faststart"</param>
+        <output storage="asset.proxy_storage">asset.proxy_path</output>
+    </task>
+</settings>
