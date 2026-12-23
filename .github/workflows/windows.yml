@@ -30,17 +30,17 @@ jobs:
       PYTHONUTF8: "1"
       DATA: 'C:\Nebula prueba ñ\datos'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Version
         id: version
@@ -97,7 +97,7 @@ jobs:
               print(f"::error title={logs[-1].name} {i}::{escaped}")
           END
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nebula-${{ steps.version.outputs.version }}
           path: windows/dist/

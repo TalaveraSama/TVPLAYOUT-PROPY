@@ -17,7 +17,7 @@ from nebula.activity import add_save_activities
 from nebula.context import require_access
 from nebula.enum import ContentType, MediaType, ObjectStatus, ObjectTypeId
 from nebula.exceptions import ConflictException
-from nebula.helpers.aux import delete_aux
+from nebula.helpers.aux_data import delete_aux
 from nebula.messaging import msg
 from nebula.objects.asset.access import (
     asset_acl,

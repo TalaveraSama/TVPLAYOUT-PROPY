@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 
 import nebula
 import nebula.objects.asset.changes
-import rest.assets.aux
+import rest.assets.aux_data
 import rest.assets.detail
 from nebula.context import (
     RequestContext,
@@ -137,9 +137,9 @@ def store(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeStore]:
     monkeypatch.setattr(nebula.Asset, "delete", delete)
     monkeypatch.setattr(nebula.db, "transaction", no_transaction)
     monkeypatch.setattr(nebula.objects.asset.changes.Validator, "validators", {})
-    monkeypatch.setattr(rest.assets.aux, "get_aux", fake.get_aux)
-    monkeypatch.setattr(rest.assets.aux, "put_aux", fake.put_aux)
-    monkeypatch.setattr(rest.assets.aux, "delete_aux", fake.delete_aux)
+    monkeypatch.setattr(rest.assets.aux_data, "get_aux", fake.get_aux)
+    monkeypatch.setattr(rest.assets.aux_data, "put_aux", fake.put_aux)
+    monkeypatch.setattr(rest.assets.aux_data, "delete_aux", fake.delete_aux)
     monkeypatch.setattr(nebula, "msg", fake.msg)
     monkeypatch.setattr(rest.assets.detail, "computed_values", fake.computed_values)
     monkeypatch.setattr(nebula.settings, "metatypes", METATYPES)
