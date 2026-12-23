@@ -65,7 +65,6 @@ Wait-Ready
 if (-not (Test-Path "$Data\postgres\PG_VERSION")) { throw "The data isn't in $Data" }
 $window = Get-Process pythonw | Where-Object MainWindowTitle -like "Nebula *"
 if (-not $window) { throw "There is no window" }
-if ($env:SCREENSHOT) { & "$PSScriptRoot\screenshot.ps1" $env:SCREENSHOT }
 
 Step "Update while it runs"
 Set-Content "$Data\settings\mine.txt" "mine"

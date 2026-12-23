@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write # the release
+      checks: write
     env:
       PYTHONUTF8: "1"
       DATA: 'C:\Nebula prueba ñ\datos'
@@ -76,7 +77,7 @@ jobs:
       - name: Install, use, update and uninstall
         shell: pwsh
         run: |
-          pwsh -File windows/tests/installer.ps1 `
+          pwsh -File windows/tests/tmp_installer.ps1 `
             -Setup "${{ steps.version.outputs.setup }}" -Data $env:DATA `
             2>&1 | Tee-Object windows/build/logs/test.log
           exit $LASTEXITCODE
@@ -95,6 +96,39 @@ jobs:
           for i, chunk in enumerate(c for c in chunks if c):
               escaped = chunk.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
               print(f"::error title={logs[-1].name} {i}::{escaped}")
+          END
+
+      - name: TMP wizard
+        if: always()
+        shell: pwsh
+        run: windows/tests/tmp_shots.ps1 -Setup "${{ steps.version.outputs.setup }}" -Out "C:\shots" *>&1 | Tee-Object windows/build/logs/shots.log
+
+      - name: TMP report
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          uv run --no-project --with pillow python - <<'END'
+          import base64, io, json, os, subprocess
+          from pathlib import Path
+          from PIL import Image
+          def send(name, text):
+              body = {"name": name, "head_sha": os.environ["SHA"], "status": "completed", "conclusion": "neutral", "output": {"title": name, "summary": "tmp", "text": text}}
+              r = subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs", "--input", "-"], input=json.dumps(body).encode(), capture_output=True)
+              print(name, len(text), r.returncode, r.stderr[:300])
+          for log in Path("windows/build/logs").glob("*.log"):
+              if log.name != "frontend.log":
+                  send("tmp-" + log.name, log.read_text("utf-8", "replace")[-60000:])
+          for shot in sorted(Path("C:/shots").glob("*.png")):
+              image = Image.open(shot).convert("RGB")
+              image.thumbnail((900, 700))
+              for q in (80, 60, 40, 25):
+                  b = io.BytesIO(); image.save(b, "WEBP", quality=q)
+                  t = base64.b64encode(b.getvalue()).decode()
+                  if len(t) < 60000: break
+              send("tmp-" + shot.name, t)
           END
 
       - uses: actions/upload-artifact@v7
