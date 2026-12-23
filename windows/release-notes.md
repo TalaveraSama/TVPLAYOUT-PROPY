@@ -15,6 +15,7 @@ Nebula 6.2.0 para **Windows 10 y 11 (64 bits)**, en un instalador y sin Docker. 
 ### Limitaciones
 
 - La interfaz de Nebula solo está en inglés y checo; el instalador, su ventana y la guía están en español.
+- Cada versión se instala, se usa, se actualiza y se desinstala automáticamente en Windows Server 2025, que comparte base con Windows 11. Aún no se ha probado en un equipo con Windows 10.
 - El control de la emisión se ha probado con un simulador de CasparCG, no con uno real. Pruébalo antes de salir al aire.
 - No reemplaza a PROPY TV ni importa sus datos: es otro programa.
 
