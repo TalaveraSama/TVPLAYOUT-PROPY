@@ -24,6 +24,14 @@ Apart from this server repository, Nebula consists of the following other reposi
 > Firefly is being phased out. It remains supported, but no new features are being added as 
 > the web interface now has full feature parity and provides a better user experience.
 
+Windows 10 and 11
+-----------------
+
+This fork also has an installer for Windows, without Docker: server, worker, database and
+everything else they need. Download it from the
+[releases](https://github.com/TalaveraSama/TVPLAYOUT-PROPY/releases/latest).
+[windows/README.md](windows/README.md) explains how to use and build it (in Spanish).
+
 Key features
 ------------
 

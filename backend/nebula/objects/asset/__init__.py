@@ -326,6 +326,7 @@ class Asset(BaseObject):
         if not path:
             return None
         rel_path = os.path.relpath(path, playout_config.playout_dir)
-        if rel_path == os.curdir or rel_path.partition(os.sep)[0] == os.pardir:
+        rel_path = rel_path.replace(os.sep, "/")  # playout servers use slashes
+        if rel_path == os.curdir or rel_path.partition("/")[0] == os.pardir:
             return None
         return rel_path

@@ -39,6 +39,28 @@ class NebulaConfigModel(ConfigModel):
         description="Path to the plugin directory",
     )
 
+    settings_dir: str = Field(
+        "/settings",
+        description="Path to the directory with settings applied by the setup",
+    )
+
+    mount_dir: str = Field(
+        "/mnt",
+        description="Directory storages without an explicit local path are in, "
+        "named {site_name}_{id:02d}",
+    )
+
+    pid_file: str = Field(
+        "/var/run/nebula.pid",
+        description="File the server writes its PID to",
+    )
+
+    supervised: bool = Field(
+        False,
+        description="A supervisor starts the server again when it exits. "
+        "Without gunicorn, restarting the server means shutting it down",
+    )
+
     session_secret: str = Field(
         default_factory=lambda: os.urandom(32).hex(),
         description="Session secret. MUST be set when the server is scaled",

@@ -1,0 +1,114 @@
+name: Windows installer
+
+# A tag like v6.2.0-windows.1 publishes a release with the installer. Pull
+# requests that touch it only build and test it.
+on:
+  push:
+    tags: ["v*-windows.*"]
+  pull_request:
+    paths:
+      - "windows/**"
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # the release
+    env:
+      PYTHONUTF8: "1"
+      DATA: 'C:\Nebula prueba ñ\datos'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          core=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' backend/nebula/version.py)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version=${GITHUB_REF_NAME#v}
+            if [ "${version%-windows.*}" != "$core" ]; then
+              echo "::error::The tag is $GITHUB_REF_NAME, but Nebula is $core"
+              exit 1
+            fi
+          else
+            version=$core-windows.0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "setup=windows/dist/Nebula-$version-Setup.exe" >> "$GITHUB_OUTPUT"
+
+      - name: Build the frontend
+        shell: bash
+        working-directory: frontend
+        run: |
+          mkdir -p ../windows/build/logs
+          yarn="npx --yes --package @yarnpkg/cli-dist@4.18.0 yarn"
+          { $yarn install --immutable && $yarn build; } 2>&1 | tee ../windows/build/logs/frontend.log
+
+      - name: Build the installer
+        shell: bash
+        run: |
+          uv run --no-project --with pefile==2024.8.26 python windows/build.py \
+            "${{ steps.version.outputs.version }}" 2>&1 | tee windows/build/logs/build.log
+
+      - name: Install, use, update and uninstall
+        shell: pwsh
+        run: |
+          pwsh -File windows/tests/installer.ps1 `
+            -Setup "${{ steps.version.outputs.setup }}" -Data $env:DATA `
+            2>&1 | Tee-Object windows/build/logs/test.log
+          exit $LASTEXITCODE
+
+      # The log of a job can only be read after signing in. This leaves the
+      # reason next to the result.
+      - name: Explain the failure
+        if: failure()
+        shell: bash
+        run: |
+          python - <<'END'
+          from pathlib import Path
+          logs = sorted(Path("windows/build/logs").glob("*.log"), key=lambda p: p.stat().st_mtime)
+          text = logs[-1].read_text("utf-8", "replace") if logs else ""
+          chunks = [text[-3000 * i : len(text) - 3000 * (i - 1)] for i in range(9, 0, -1)]
+          for i, chunk in enumerate(c for c in chunks if c):
+              escaped = chunk.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+              print(f"::error title={logs[-1].name} {i}::{escaped}")
+          END
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nebula-${{ steps.version.outputs.version }}
+          path: windows/dist/
+          compression-level: 0
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Nebula ${{ steps.version.outputs.version }}" \
+            --notes-file windows/release-notes.md windows/dist/*

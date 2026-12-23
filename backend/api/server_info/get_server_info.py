@@ -6,6 +6,7 @@ import fastapi
 import nebula
 from nebula.plugins.frontend import get_frontend_plugins
 from nebula.settings import load_settings
+from nebula.storages import default_storage_path
 from server import APIRequest, UserModel
 from server.client_settings import get_user_client_settings
 from server.context import server_context
@@ -17,7 +18,7 @@ from ._models import ServerInfoResponse
 
 @functools.cache
 def is_login_background_enabled() -> bool:
-    img_path = f"/mnt/{nebula.config.site_name}_01/.nx/login-background.jpg"
+    img_path = f"{default_storage_path(1)}/.nx/login-background.jpg"
     return os.path.isfile(img_path)
 
 

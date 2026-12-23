@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from nebula import db, log
 from nebula.common import import_module
+from nebula.config import config
 from nebula.settings.models import SetupServerModel
 from setup.defaults.actions import ACTIONS
 from setup.defaults.channels import CHANNELS
@@ -31,10 +32,10 @@ TEMPLATE: dict[str, Any] = {
 
 
 def load_overrides() -> None:
-    if not os.path.isdir("/settings"):
+    if not os.path.isdir(config.settings_dir):
         return
-    for fname in os.listdir("/settings"):
-        spath = os.path.join("/settings", fname)
+    for fname in os.listdir(config.settings_dir):
+        spath = os.path.join(config.settings_dir, fname)
         sname, sext = os.path.splitext(spath)
         if sext != ".py":
             continue

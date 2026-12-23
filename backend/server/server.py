@@ -14,6 +14,7 @@ import nebula
 from nebula.exceptions import NotFoundException
 from nebula.plugins.frontend import get_frontend_plugins
 from nebula.settings import load_settings
+from nebula.storages import default_storage_path
 from server.auth_cookie import token_from_websocket_cookie
 from server.endpoints import install_endpoints
 from server.errors import install_error_handlers
@@ -32,7 +33,7 @@ nebula.context.set_default_system(False)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     _ = app
     with nebula.context.system_context():
-        async with aiofiles.open("/var/run/nebula.pid", "w") as f:
+        async with aiofiles.open(nebula.config.pid_file, "w") as f:
             await f.write(str(os.getpid()))
         await load_settings()
         messaging.start()
@@ -111,7 +112,7 @@ async def ws_endpoint(websocket: WebSocket) -> None:
 @app.get("/api/login-background.jpg", tags=["System"])
 def login_background() -> FileResponse:
     """Serve the login background image."""
-    img_path = f"/mnt/{nebula.config.site_name}_01/.nx/login-background.jpg"
+    img_path = f"{default_storage_path(1)}/.nx/login-background.jpg"
     if os.path.exists(img_path):
         return FileResponse(img_path, media_type="image/jpeg")
     raise NotFoundException("Login background image not found")

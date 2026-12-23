@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 
+from nebula.config import config
 from nebula.settings import get_server_settings
 
 
@@ -10,4 +11,4 @@ def dump_data(filename: str, data: BaseModel) -> None:
 
 async def dump_settings() -> None:
     settings = await get_server_settings()
-    dump_data("/settings/server.json", settings)
+    dump_data(f"{config.settings_dir}/server.json", settings)

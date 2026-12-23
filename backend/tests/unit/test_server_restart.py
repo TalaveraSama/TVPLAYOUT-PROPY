@@ -111,3 +111,14 @@ async def test_endpoints_refuse_other_users(
         with pytest.raises(nebula.ForbiddenException):
             await reload_settings(None, USER)  # type: ignore[arg-type]
     assert published == []
+
+
+def test_supervised_server_stops_itself(
+    signals: list[tuple[int, int]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raised: list[int] = []
+    monkeypatch.setattr(nebula.config, "supervised", True)
+    monkeypatch.setattr(server.restart.signal, "raise_signal", raised.append)
+    restart_replica("abc")
+    assert raised == [signal.SIGINT]
+    assert signals == []

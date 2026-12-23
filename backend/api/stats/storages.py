@@ -1,6 +1,8 @@
 import asyncio
 import os
+import shutil
 import subprocess
+import sys
 
 import aiocache
 import anyio
@@ -30,6 +32,13 @@ class StorageStat(APIModel):
 
 
 def exec_df(path: str) -> tuple[int, int]:
+    if sys.platform == "win32":  # no df
+        try:
+            usage = shutil.disk_usage(path)
+        except OSError as e:
+            raise RuntimeError(str(e)) from e
+        return usage.total, usage.used
+
     cmd = ["df", "--output=size,used", path]
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)  # noqa: S603
     if proc.returncode != 0:
@@ -154,11 +163,11 @@ class NebulaStoragesRequest(APIRequest):
         site_name = nebula.config.site_name
         storage_map = await get_storage_map()
 
-        for mountpoint_name in sorted(os.listdir("/mnt")):
+        for mountpoint_name in sorted(os.listdir(nebula.config.mount_dir)):
             if not mountpoint_name.startswith(site_name + "_"):
                 continue
 
-            mountpoint_path = anyio.Path("/mnt", mountpoint_name)
+            mountpoint_path = anyio.Path(nebula.config.mount_dir, mountpoint_name)
             if not await mountpoint_path.is_dir():
                 continue
 
@@ -200,7 +209,7 @@ class NebulaStoragesRequest(APIRequest):
                 free_size = untracked_size = 0
                 available = False
             else:
-                total_size, used_size = await get_disk_usage(f"/mnt/{mountpoint_name}")
+                total_size, used_size = await get_disk_usage(str(mountpoint_path))
                 available = True
                 free_size = total_size - used_size
                 untracked_size = used_size - used_by_nebula

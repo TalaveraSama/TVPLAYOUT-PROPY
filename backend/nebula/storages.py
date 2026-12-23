@@ -1,5 +1,6 @@
 import os
 import posixpath
+import sys
 from typing import Any
 
 from nx.logging import logger as log
@@ -7,6 +8,10 @@ from nx.logging import logger as log
 from nebula.config import config
 from nebula.settings import settings
 from nebula.settings.models import StorageSettings
+
+
+def default_storage_path(id_storage: int) -> str:
+    return f"{config.mount_dir}/{config.site_name}_{id_storage:02d}"
 
 
 class Storage:
@@ -38,6 +43,10 @@ class Storage:
                 self.options = override.options or self.options
                 self.protocol = override.protocol or self.protocol
 
+        if sys.platform == "win32" and self.protocol == "samba":
+            # Windows opens //server/share itself, with the user's credentials
+            self.protocol = "local"
+
     def __str__(self) -> str:
         res = f"storage {self.id}"
         if self.name:
@@ -52,7 +61,7 @@ class Storage:
     def local_path(self) -> str:
         if self.protocol == "local":
             return self.path
-        return f"/mnt/{config.site_name}_{self.id:02d}"
+        return default_storage_path(self.id)
 
     @property
     def is_mounted(self) -> bool:
@@ -102,7 +111,7 @@ class Storages:
                     id=id_storage,
                     name="Unknown",
                     protocol="local",
-                    path=f"/mnt/{config.site_name}_{id_storage:02d}",
+                    path=default_storage_path(id_storage),
                     options={},
                     overrides=[],
                 )

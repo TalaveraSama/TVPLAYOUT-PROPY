@@ -2,7 +2,9 @@
 
 `POST /api/v2/server/restart` sends `server.restart`; every worker of every
 replica gets it. One worker per replica sends SIGHUP to its gunicorn
-master, which starts new workers and stops the old ones gracefully.
+master, which starts new workers and stops the old ones gracefully. Where
+there is no gunicorn (Windows) and a supervisor watches the server
+(NEBULA_SUPERVISED), it shuts down and the supervisor starts it again.
 """
 
 import glob
@@ -42,6 +44,11 @@ def prune_markers() -> None:
 
 def restart_replica(restart_id: str) -> None:
     """Make this replica's gunicorn reload its workers, once per restart."""
+    if nebula.config.supervised:
+        # uvicorn's handler: finishes requests in progress and exits
+        nebula.log.info("Restarting the server")
+        signal.raise_signal(signal.SIGINT)
+        return
     if (pid := gunicorn_pid()) is None:
         nebula.log.warning(
             "Restart requested, but the server isn't running under gunicorn:"

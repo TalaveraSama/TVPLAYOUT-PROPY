@@ -1,0 +1,806 @@
+"""Starts, watches and stops everything Nebula needs on one Windows computer:
+PostgreSQL, Redis, the server and the worker.
+
+The user interface is in window.py, the command line in nebula_launcher.py.
+"""
+
+import hashlib
+import json
+import logging
+import os
+import secrets
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field, fields
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from typing import Any
+
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    from winjob import Job
+
+APP_DIR = Path(__file__).resolve().parent.parent
+LOCALHOST = "127.0.0.1"
+NO_WINDOW = subprocess.CREATE_NO_WINDOW if WINDOWS else 0
+
+STOPPED, STARTING, RUNNING, FAILED = "stopped", "starting", "running", "failed"
+
+MEDIA_FOLDERS = (
+    "movies",
+    "episodes",
+    "stories",
+    "songs",
+    "fill",
+    "trailers",
+    "jingles",
+    "graphics",
+    "commercials",
+    "other",
+)
+
+
+class StartError(Exception):
+    """Shown to the user as is."""
+
+
+def app_version() -> str:
+    try:
+        return (APP_DIR / "version.txt").read_text("utf-8").strip()
+    except OSError:
+        return "dev"
+
+
+def find_data_dir() -> Path:
+    if from_env := os.environ.get("NEBULA_DATA_DIR"):
+        return Path(from_env)
+    try:  # written by the installer
+        chosen = (APP_DIR / "data-dir.txt").read_text("utf-8-sig").strip()
+    except OSError:
+        chosen = ""
+    return Path(chosen) if chosen else Path.home() / "Nebula"
+
+
+def port_is_free(port: int, host: str = LOCALHOST) -> bool:
+    with socket.socket() as probe:
+        if not WINDOWS:  # there, it would allow a port that is in use
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind((host, port))
+        except OSError:
+            return False
+    return True
+
+
+def free_port(preferred: int) -> int:
+    for port in range(preferred, preferred + 50):
+        if port_is_free(port):
+            return port
+    with socket.socket() as probe:
+        probe.bind((LOCALHOST, 0))
+        return int(probe.getsockname()[1])
+
+
+#
+# Configuration
+#
+
+
+@dataclass
+class Config:
+    """config.json in the data directory. Made on the first start."""
+
+    http_port: int = 4455
+    lan_access: bool = False
+    postgres_port: int = 45432
+    redis_port: int = 46379
+    postgres_password: str = field(default_factory=lambda: secrets.token_hex(16))
+    redis_password: str = field(default_factory=lambda: secrets.token_hex(16))
+    session_secret: str = field(default_factory=lambda: secrets.token_hex(32))
+
+    @classmethod
+    def load(cls, path: Path) -> "Config":
+        data: dict[str, Any] = {}
+        if path.exists():
+            try:
+                data = json.loads(path.read_text("utf-8-sig"))
+            except ValueError as e:
+                raise StartError(f"El archivo {path} no es un JSON válido: {e}") from e
+        known = {f.name for f in fields(cls)}
+        config = cls(**{k: v for k, v in data.items() if k in known})
+        if asdict(config) != data:
+            config.save(path)
+        return config
+
+    def save(self, path: Path) -> None:
+        # Written aside: a power cut can't leave half a file (and the
+        # password of the database is only here)
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(asdict(self), indent=2), "utf-8")
+        os.replace(temp, path)
+
+
+class InstanceLock:
+    """Held while Nebula runs, so the same data can't be started twice."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.file: Any = None
+
+    def acquire(self) -> bool:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        file = open(self.path, "a+b")
+        try:
+            if WINDOWS:
+                import msvcrt
+
+                file.seek(0)
+                msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            file.close()
+            return False
+        self.file = file
+        return True
+
+    def release(self) -> None:
+        if self.file:
+            self.file.close()
+            self.file = None
+
+
+#
+# Processes
+#
+
+
+def rotating_log(path: Path) -> logging.Logger:
+    logger = logging.Logger(path.stem)
+    handler = RotatingFileHandler(
+        path, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
+    )
+    handler.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+    logger.addHandler(handler)
+    return logger
+
+
+class Child:
+    """A process that is started again when it ends."""
+
+    def __init__(
+        self,
+        cmd: list[str],
+        cwd: Path,
+        env: dict[str, str],
+        log: logging.Logger,
+    ) -> None:
+        self.cmd = cmd
+        self.cwd = cwd
+        self.env = env
+        self.log = log
+        self.proc: subprocess.Popen[bytes] | None = None
+        self.job: Any = None
+        self.started_at = 0.0
+        self.crashes = 0
+
+    def start(self) -> None:
+        self.log.info("--- %s", " ".join(self.cmd))
+        self.proc = subprocess.Popen(
+            self.cmd,
+            cwd=self.cwd,
+            env=self.env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            creationflags=NO_WINDOW,
+            start_new_session=not WINDOWS,
+        )
+        if WINDOWS:
+            self.job = Job()
+            self.job.assign(self.proc)
+        self.started_at = time.monotonic()
+        threading.Thread(target=self._copy_log, args=(self.proc,), daemon=True).start()
+
+    def _copy_log(self, proc: "subprocess.Popen[bytes]") -> None:
+        assert proc.stdout
+        for line in proc.stdout:
+            self.log.info("%s", line.decode("utf-8", "replace").rstrip())
+
+    @property
+    def is_running(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    @property
+    def is_stable(self) -> bool:
+        """Running, and not only because it has just been started again."""
+        return self.is_running and (
+            self.crashes == 0 or time.monotonic() - self.started_at > 10
+        )
+
+    def stop(self) -> None:
+        """Ends the process and everything it started."""
+        if self.proc is None:
+            return
+        if WINDOWS:
+            self.job.close()
+        else:  # only for the tests; there are no job objects
+            try:
+                self.proc.terminate()
+                self.proc.wait(15)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+        self.proc.wait()
+        self.proc = None
+
+    def restart_delay(self) -> float:
+        """Seconds to wait before the next start: 1, 2, 4... 30."""
+        if time.monotonic() - self.started_at > 60:
+            self.crashes = 0
+        self.crashes += 1
+        return min(2.0 ** (self.crashes - 1), 30.0)
+
+
+#
+# Nebula
+#
+
+
+class Nebula:
+    COMPONENTS = ("postgres", "redis", "server", "worker")
+
+    def __init__(self, data_dir: Path) -> None:
+        self.data_dir = data_dir
+        self.logs_dir = data_dir / "logs"
+        self.config_path = data_dir / "config.json"
+        self.config = Config()
+        self.status = dict.fromkeys(self.COMPONENTS, STOPPED)
+        self.message = ""
+        self.error = ""
+        self.ready = False
+        self.stopped = threading.Event()  # everything has ended
+        self.on_show: Callable[[], None] | None = None
+        self._stopping = threading.Event()
+        self._lock = threading.RLock()  # starting and stopping children
+        self._children: dict[str, Child] = {}
+        self._control: socket.socket | None = None
+        self._logs: dict[str, logging.Logger] = {}
+
+    # Paths
+
+    @property
+    def storages_dir(self) -> Path:
+        return self.data_dir / "storages"
+
+    @property
+    def media_dir(self) -> Path:
+        return self.storages_dir / "nebula_01" / "media.dir"
+
+    @property
+    def url(self) -> str:
+        return f"http://localhost:{self.config.http_port}"
+
+    @staticmethod
+    def program(*parts: str) -> str:
+        path = APP_DIR.joinpath(*parts)
+        return str(path.with_suffix(".exe") if WINDOWS else path)
+
+    @property
+    def python(self) -> str:
+        # Not sys.executable: that is pythonw.exe when there is a window
+        return self.program("python", "python") if WINDOWS else sys.executable
+
+    def log(self, name: str) -> logging.Logger:
+        if name not in self._logs:
+            self._logs[name] = rotating_log(self.logs_dir / f"{name}.log")
+        return self._logs[name]
+
+    def say(self, message: str) -> None:
+        self.message = message
+        self.log("nebula").info(message)
+
+    # Life cycle
+
+    def start(self) -> None:
+        """Start in the background. Follow `status`, `ready` and `error`."""
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def stop(self) -> None:
+        """Ask to stop. `stopped` is set when everything has ended."""
+        self._stopping.set()
+
+    def _run(self) -> None:
+        try:
+            self._start_all()
+            self._watch()
+        except StartError as e:
+            self._fail(str(e))
+        except Exception as e:
+            self.log("nebula").exception("Unexpected error")
+            self._fail(f"{type(e).__name__}: {e}")
+        finally:
+            self._stopping.wait()
+            self.ready = False
+            self.say("Deteniendo Nebula…")
+            self._stop_all()
+            self.say("Nebula está detenido")
+            self.stopped.set()
+
+    def _fail(self, error: str) -> None:
+        self.ready = False
+        self.error = error
+        self.log("nebula").error(error)
+        failed = [n for n, status in self.status.items() if status == STARTING]
+        self._stop_all()
+        self.status |= dict.fromkeys(failed, FAILED)
+
+    def _check_stop(self) -> None:
+        if self._stopping.is_set():
+            raise StartError("El arranque se ha cancelado")
+
+    def _start_all(self) -> None:
+        self._prepare_files()
+        steps = (
+            ("postgres", "Iniciando la base de datos…", self._start_postgres),
+            ("redis", "Iniciando Redis…", self._start_redis),
+            ("server", "Aplicando la configuración…", self._start_server),
+            ("worker", "Iniciando el procesamiento de medios…", self._start_worker),
+        )
+        for name, message, step in steps:
+            self._check_stop()
+            self.status[name] = STARTING
+            self.say(message)
+            step()
+            self.status[name] = RUNNING
+        self.ready = True
+        self.say("Nebula está funcionando")
+
+    def _stop_all(self) -> None:
+        with self._lock:
+            for name in ("worker", "server"):
+                if child := self._children.pop(name, None):
+                    child.stop()
+                    self.status[name] = STOPPED
+            if child := self._children.pop("redis", None):
+                self._shutdown_redis(child)
+                self.status["redis"] = STOPPED
+            if self.status["postgres"] in (RUNNING, STARTING):
+                if self._postgres_is_running():
+                    self._pg_ctl("stop", "-m", "fast", "-w", "-t", "60")
+                self.status["postgres"] = STOPPED
+
+    def _watch(self) -> None:
+        next_postgres_check = 0.0
+        while not self._stopping.wait(1):
+            with self._lock:
+                for name, child in self._children.items():
+                    if child.is_running:
+                        if child.is_stable:
+                            self.status[name] = RUNNING
+                        continue
+                    code = child.proc.returncode if child.proc else None
+                    delay = child.restart_delay()
+                    # Once is an incident (or a restart asked in the web)
+                    self.status[name] = STARTING if child.crashes < 3 else FAILED
+                    self.log("nebula").warning(
+                        "%s ended with code %s, starting it again in %d s",
+                        name,
+                        code,
+                        delay,
+                    )
+                    child.stop()  # what it may have left running
+                    if self._stopping.wait(delay):
+                        return
+                    child.start()
+            if time.monotonic() >= next_postgres_check:
+                next_postgres_check = time.monotonic() + 10
+                if not self._postgres_is_running():
+                    self.status["postgres"] = STARTING
+                    self.log("nebula").warning("postgres isn't running, starting it")
+                    self._launch_postgres()
+                    self.status["postgres"] = RUNNING
+
+    def set_lan_access(self, enabled: bool) -> None:
+        """Listen for other computers too, or only for this one."""
+        self.config.lan_access = enabled
+        self.config.save(self.config_path)
+        with self._lock:
+            if child := self._children.get("server"):
+                child.stop()
+                child.cmd = self._server_cmd()
+                child.start()
+
+    # Files
+
+    def _prepare_files(self) -> None:
+        try:
+            for path in (
+                self.logs_dir,
+                self.data_dir / "redis",
+                self.data_dir / "worker-plugins",
+                *(self.media_dir / name for name in MEDIA_FOLDERS),
+            ):
+                path.mkdir(parents=True, exist_ok=True)
+            # The user's from now on: an update doesn't touch what is there
+            for name in ("settings", "plugins"):
+                if not (self.data_dir / name).exists():
+                    shutil.copytree(APP_DIR / "defaults" / name, self.data_dir / name)
+            self.config = Config.load(self.config_path)
+        except OSError as e:
+            raise StartError(
+                f"No se puede escribir en la carpeta de datos {self.data_dir}: {e}"
+            ) from e
+
+    def _env(self, *python_path: Path) -> dict[str, str]:
+        config = self.config
+        env = {
+            key: value
+            for key, value in os.environ.items()
+            if not key.upper().startswith(("PYTHON", "NEBULA_", "PG"))
+        }
+        postgres = (
+            f"postgresql://nebula:{config.postgres_password}"
+            f"@{LOCALHOST}:{config.postgres_port}/postgres"
+        )
+        redis = f"redis://:{config.redis_password}@{LOCALHOST}:{config.redis_port}/0"
+        path_key = next((k for k in env if k.upper() == "PATH"), "PATH")
+        env[path_key] = os.pathsep.join(
+            [str(APP_DIR / "ffmpeg" / "bin"), env.get(path_key, "")]
+        )
+        return env | {
+            "PYTHONPATH": os.pathsep.join(str(p) for p in python_path),
+            "PYTHONUTF8": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONNOUSERSITE": "1",
+            "NEBULA_SITE_NAME": "nebula",
+            "NEBULA_POSTGRES_URL": postgres,
+            "NEBULA_POSTGRES": postgres,
+            "NEBULA_REDIS_URL": redis,
+            "NEBULA_REDIS": redis,
+            "NEBULA_MOUNT_DIR": self.storages_dir.as_posix(),
+            "NEBULA_SETTINGS_DIR": str(self.data_dir / "settings"),
+        }
+
+    # PostgreSQL
+
+    def _run_tool(self, cmd: list[str], timeout: float = 180) -> int:
+        """Run to the end, with the output in postgres-tools.log.
+
+        Not through a pipe: the database server that pg_ctl leaves running
+        would inherit it, and reading it would never end.
+        """
+        env = self._env()
+        with open(self.logs_dir / "postgres-tools.log", "ab") as log:
+            return subprocess.run(
+                cmd,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                timeout=timeout,
+                creationflags=NO_WINDOW,
+                check=False,
+            ).returncode
+
+    @property
+    def _postgres_dir(self) -> Path:
+        return self.data_dir / "postgres"
+
+    def _pg_ctl(self, *args: str) -> int:
+        cmd = [self.program("pgsql", "bin", "pg_ctl"), "-D", str(self._postgres_dir)]
+        return self._run_tool([*cmd, *args])
+
+    def _postgres_is_running(self) -> bool:
+        return self._pg_ctl("status") == 0
+
+    def _start_postgres(self) -> None:
+        if not (self._postgres_dir / "PG_VERSION").exists():
+            self._create_postgres()
+        if self._postgres_is_running():  # left by a launcher that was killed
+            self._pg_ctl("stop", "-m", "fast", "-w")
+        if (port := free_port(self.config.postgres_port)) != self.config.postgres_port:
+            self.config.postgres_port = port
+            self.config.save(self.config_path)
+        self._launch_postgres()
+
+    def _create_postgres(self) -> None:
+        self.say("Creando la base de datos (solo la primera vez)…")
+        # In another directory until it is complete
+        new_dir = self.data_dir / "postgres.new"
+        shutil.rmtree(new_dir, ignore_errors=True)
+        password_file = self.data_dir / "postgres-password.tmp"
+        password_file.write_text(self.config.postgres_password, "utf-8")
+        try:
+            code = self._run_tool(
+                [
+                    self.program("pgsql", "bin", "initdb"),
+                    "-D",
+                    str(new_dir),
+                    "--username=nebula",
+                    "--auth=scram-sha-256",
+                    f"--pwfile={password_file}",
+                    "--encoding=UTF8",
+                    # The same on every computer, whatever its language
+                    "--locale=C",
+                    "--locale-provider=builtin",
+                    "--builtin-locale=C.UTF-8",
+                    "--no-instructions",
+                ]
+            )
+        finally:
+            password_file.unlink(missing_ok=True)
+        if code != 0:
+            raise StartError(
+                "No se pudo crear la base de datos. "
+                f"Consulta {self.logs_dir / 'postgres-tools.log'}"
+            )
+        new_dir.rename(self._postgres_dir)
+
+    def _launch_postgres(self) -> None:
+        code = self._pg_ctl(
+            "start",
+            "-w",
+            "-t",
+            "120",
+            "-l",
+            str(self.logs_dir / "postgres.log"),
+            "-o",
+            f"-p {self.config.postgres_port} -c listen_addresses={LOCALHOST}",
+        )
+        if code != 0:
+            raise StartError(
+                "La base de datos no arranca. "
+                f"Consulta {self.logs_dir / 'postgres.log'}"
+            )
+
+    # Redis
+
+    def _start_redis(self) -> None:
+        if (port := free_port(self.config.redis_port)) != self.config.redis_port:
+            self.config.redis_port = port
+            self.config.save(self.config_path)
+        redis_dir = self.data_dir / "redis"
+        (redis_dir / "redis.conf").write_text(
+            "\n".join(
+                [
+                    f"bind {LOCALHOST}",
+                    f"port {self.config.redis_port}",
+                    f"requirepass {self.config.redis_password}",
+                    "dir ./",
+                    "save 300 1",
+                    # Sessions and other temporary data: not being able to
+                    # save them is no reason to stop
+                    "stop-writes-on-bgsave-error no",
+                    "",
+                ]
+            ),
+            "utf-8",
+        )
+        child = Child(
+            [self.program("redis", "redis-server"), "redis.conf"],
+            cwd=redis_dir,
+            env=self._env(),
+            log=self.log("redis"),
+        )
+        self._children["redis"] = child
+        child.start()
+        self._wait_for(child, self._redis_answers, "Redis", 30)
+
+    def _redis_command(self, *commands: str) -> bytes:
+        with socket.create_connection(
+            (LOCALHOST, self.config.redis_port), timeout=3
+        ) as connection:
+            lines = [f"AUTH {self.config.redis_password}", *commands, ""]
+            connection.sendall("\r\n".join(lines).encode())
+            return connection.recv(1024)
+
+    def _redis_answers(self) -> bool:
+        try:
+            return self._redis_command("PING").startswith(b"+OK")
+        except OSError:
+            return False
+
+    def _shutdown_redis(self, child: Child) -> None:
+        if child.proc and child.is_running:
+            try:
+                self._redis_command("SHUTDOWN SAVE")
+                child.proc.wait(10)
+            except OSError, subprocess.TimeoutExpired:
+                pass
+        child.stop()
+
+    # Server and worker
+
+    def _server_env(self) -> dict[str, str]:
+        return self._env(APP_DIR / "server", APP_DIR / "server-libs") | {
+            "NEBULA_LOG_LEVEL": "INFO",
+            "NEBULA_FRONTEND_DIR": str(APP_DIR / "frontend"),
+            "NEBULA_PLUGIN_DIR": str(self.data_dir / "plugins"),
+            "NEBULA_PID_FILE": str(self.data_dir / "server.pid"),
+            "NEBULA_SESSION_SECRET": self.config.session_secret,
+            "NEBULA_SUPERVISED": "true",
+        }
+
+    def _server_cmd(self) -> list[str]:
+        host = "0.0.0.0" if self.config.lan_access else LOCALHOST
+        script = str(APP_DIR / "launcher" / "serve.py")
+        return [self.python, script, host, str(self.config.http_port)]
+
+    def _start_server(self) -> None:
+        port = self.config.http_port
+        if not port_is_free(port):
+            raise StartError(
+                f"Otro programa usa el puerto {port}. Ciérralo o cambia "
+                f'"http_port" en {self.config_path}'
+            )
+        # Not every time: it would undo the autostart set in the web
+        fingerprint = self._setup_fingerprint()
+        stamp = self.data_dir / "setup-done.txt"
+        if not stamp.exists() or stamp.read_text("utf-8") != fingerprint:
+            self._run_setup()
+            stamp.write_text(fingerprint, "utf-8")
+        self._check_stop()
+        self.say("Iniciando el servidor…")
+        child = Child(
+            self._server_cmd(),
+            cwd=APP_DIR / "server",
+            env=self._server_env(),
+            log=self.log("server"),
+        )
+        self._children["server"] = child
+        child.start()
+        self._wait_for(child, self.server_answers, "El servidor", 120)
+
+    def _setup_fingerprint(self) -> str:
+        """Changes when setup has something to apply."""
+        digest = hashlib.sha256(f"{app_version()}\0{socket.gethostname()}".encode())
+        settings = self.data_dir / "settings"
+        for path in sorted(p for p in settings.rglob("*") if p.is_file()):
+            if path.suffix != ".pyc":
+                digest.update(f"\0{path.relative_to(settings)}\0".encode())
+                digest.update(path.read_bytes())
+        return digest.hexdigest()
+
+    def _run_setup(self) -> None:
+        """Create or update the tables and apply the settings directory."""
+        child = Child(
+            [self.python, "-m", "setup"],
+            cwd=APP_DIR / "server",
+            env=self._server_env(),
+            log=self.log("setup"),
+        )
+        self._children["setup"] = child
+        try:
+            child.start()
+            while child.is_running:
+                self._check_stop()
+                time.sleep(0.2)
+            assert child.proc
+            if child.proc.returncode != 0:
+                raise StartError(
+                    "No se pudo aplicar la configuración. Revisa la carpeta "
+                    f"{self.data_dir / 'settings'} y {self.logs_dir / 'setup.log'}"
+                )
+        finally:
+            self._children.pop("setup")
+            child.stop()
+
+    def server_answers(self) -> bool:
+        url = f"http://{LOCALHOST}:{self.config.http_port}/"
+        try:
+            # No proxy: a system one doesn't know this computer's localhost
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(url, timeout=5) as response:
+                return bool(response.status == 200)
+        except OSError:
+            return False
+
+    def _start_worker(self) -> None:
+        worker = APP_DIR / "worker"
+        # winjob, which the worker uses, is in launcher
+        python_path = (worker, APP_DIR / "worker-libs", APP_DIR / "launcher")
+        child = Child(
+            [self.python, "-m", "dispatch"],
+            cwd=worker,
+            env=self._env(*python_path)
+            | {
+                "NEBULA_LOG_LEVEL": "info",
+                "NEBULA_NEBULA_ROOT": str(worker),
+                "NEBULA_PLUGIN_DIR": str(self.data_dir / "worker-plugins"),
+            },
+            log=self.log("worker"),
+        )
+        self._children["worker"] = child
+        child.start()
+        # It has no port to ask; what fails, does it in the first seconds
+        deadline = time.monotonic() + 5
+        self._wait_for(child, lambda: time.monotonic() > deadline, "El worker", 30)
+
+    def _wait_for(
+        self, child: Child, check: Callable[[], bool], name: str, timeout: float
+    ) -> None:
+        deadline = time.monotonic() + timeout
+        while not check():
+            self._check_stop()
+            if not child.is_running:
+                raise StartError(
+                    f"{name} se cerró al arrancar. "
+                    f"Consulta los registros en {self.logs_dir}"
+                )
+            if time.monotonic() > deadline:
+                raise StartError(
+                    f"{name} no responde. Consulta los registros en {self.logs_dir}"
+                )
+            time.sleep(0.3)
+
+    # Control: lets a second launcher (and the installer) talk to this one
+
+    def state(self) -> dict[str, Any]:
+        return {
+            "version": app_version(),
+            "ready": self.ready,
+            "message": self.message,
+            "error": self.error,
+            "status": self.status,
+            "url": self.url,
+            "data_dir": str(self.data_dir),
+        }
+
+    def listen(self) -> None:
+        self._control = socket.create_server((LOCALHOST, 0))
+        token = secrets.token_hex(16)
+        run_file = self.data_dir / "run.json"
+        run_file.write_text(
+            json.dumps({"port": self._control.getsockname()[1], "token": token}),
+            "utf-8",
+        )
+        threading.Thread(target=self._serve_control, args=(token,), daemon=True).start()
+
+    def _serve_control(self, token: str) -> None:
+        assert self._control
+        while True:
+            try:
+                connection, _ = self._control.accept()
+            except OSError:
+                return
+            with connection:
+                try:
+                    connection.settimeout(3)
+                    request = json.loads(connection.makefile("rb").readline())
+                    if not secrets.compare_digest(str(request["token"]), token):
+                        continue
+                    if request["command"] == "stop":
+                        self.stop()
+                    elif request["command"] == "show" and self.on_show:
+                        self.on_show()
+                    connection.sendall(json.dumps(self.state()).encode() + b"\n")
+                except OSError, ValueError, KeyError, TypeError:
+                    continue
+
+    def close_control(self) -> None:
+        if self._control:
+            self._control.close()
+        (self.data_dir / "run.json").unlink(missing_ok=True)
+
+
+def send_command(data_dir: Path, command: str) -> dict[str, Any] | None:
+    """Ask the running launcher. None when there is none."""
+    try:
+        run = json.loads((data_dir / "run.json").read_text("utf-8"))
+        address = (LOCALHOST, run["port"])
+        with socket.create_connection(address, timeout=5) as connection:
+            request = {"token": run["token"], "command": command}
+            connection.sendall(json.dumps(request).encode() + b"\n")
+            answer = connection.makefile("rb").readline()
+        return dict(json.loads(answer))
+    except OSError, ValueError, KeyError:
+        return None
