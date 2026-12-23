@@ -65,7 +65,9 @@ Wait-Ready
 if (-not (Test-Path "$Data\postgres\PG_VERSION")) { throw "The data isn't in $Data" }
 $window = Get-Process pythonw | Where-Object MainWindowTitle -like "Nebula *"
 if (-not $window) { throw "There is no window" }
-. "$PSScriptRoot\tmp_shots.ps1" -Setup "" -Out "C:\shots" 2>$null
+$keep = $Setup
+. "$PSScriptRoot\tmp_shots.ps1" -Setup "" -Out "C:\shots"
+$Setup = $keep
 Start-Sleep 3
 Shot $window.MainWindowHandle "window"
 Start-Process "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -Wait -ArgumentList "--headless=new","--disable-gpu","--window-size=1000,650","--virtual-time-budget=8000","--screenshot=C:\shots\web.png","http://localhost:4455/"

@@ -17,6 +17,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -174,7 +175,8 @@ class FakeCaspar:
             threading.Thread(target=self.talk, args=(connection,), daemon=True).start()
 
     def talk(self, connection: socket.socket) -> None:
-        with connection, connection.makefile("rb") as lines:
+        # Windows resets the connection of a program that is killed
+        with suppress(ConnectionError), connection, connection.makefile("rb") as lines:
             for line in lines:
                 command = line.decode("utf-8").strip()
                 self.commands.append(command)

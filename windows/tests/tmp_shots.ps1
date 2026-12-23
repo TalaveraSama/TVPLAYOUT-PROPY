@@ -16,9 +16,10 @@ function Shot($handle, $name) {
   $b.Save("$Out\$name.png"); "$name ${w}x${h}"
 }
 function Win($pattern) { Get-Process | Where-Object { $_.MainWindowTitle -like $pattern } | Select-Object -First 1 }
+if (-not $Setup) { return }
 $p = Start-Process $Setup -PassThru
 Start-Sleep 12
-$keys = @("", "%a{ENTER}", "{ENTER}", "{ENTER}", "{ENTER}")
+$keys = @("", "%c%s", "%s", "%s", "%s")
 for ($i = 0; $i -lt $keys.Count; $i++) {
   $win = Win "Instalar*"; if (-not $win) { "no wizard"; Get-Process | ? MainWindowTitle | % { $_.MainWindowTitle }; break }
   if ($keys[$i]) { [W]::SetForegroundWindow($win.MainWindowHandle) | Out-Null; [Windows.Forms.SendKeys]::SendWait($keys[$i]); Start-Sleep 2 }
