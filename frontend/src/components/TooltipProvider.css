@@ -1,0 +1,54 @@
+.nb-tooltip-content {
+  /* Overrides for the UA [popover] default styles (inset/margin/border/etc) */
+  position: fixed;
+  inset: auto;
+  border: none;
+  overflow: visible;
+
+  transform: translate(-50%, -100%);
+  margin-top: -10px;
+  background-color: var(--color-surface-04);
+  color: var(--color-text-hl);
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 11px;
+  z-index: 10000;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  width: max-content;
+  max-width: 320px;
+  text-align: center;
+  line-height: 1.5;
+
+  /* `display` (toggled by show/hidePopover) is discrete, so defer it with
+     allow-discrete until the opacity fade-out finishes instead of snapping
+     to `display: none` immediately. */
+  transition:
+    opacity 0.15s ease-out,
+    display 0.15s ease-out allow-discrete,
+    overlay 0.15s ease-out allow-discrete;
+
+  /* Entry state for the fade-in when the popover starts being shown
+     (display: none -> block); the target opacity itself comes from the
+     inline style. */
+  &:popover-open {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  p {
+    margin: 0;
+  }
+
+  code {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-family: monospace;
+  }
+
+  strong {
+    color: var(--color-yellow);
+  }
+}

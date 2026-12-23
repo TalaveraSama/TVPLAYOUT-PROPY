@@ -1,0 +1,104 @@
+import clsx from 'clsx';
+
+import { Button } from './Button';
+import './Dropdown.css';
+
+export interface DropdownOptionProps {
+  currentValue?: any;
+  separator?: boolean;
+  disabled?: boolean;
+  hlColor?: string;
+  style?: React.CSSProperties;
+  label: string;
+  icon?: string;
+  onClick: (value: any) => void;
+  value?: any;
+}
+
+const DropdownOption = ({
+  currentValue,
+  separator,
+  disabled,
+  hlColor,
+  style,
+  label,
+  icon,
+  onClick,
+  value,
+}: DropdownOptionProps) => {
+  const isDisabled = disabled || currentValue === value;
+
+  return (
+    <span>
+      {separator && <hr />}
+      <Button
+        label={label}
+        icon={icon}
+        style={style}
+        iconStyle={hlColor ? { color: hlColor } : {}}
+        disabled={isDisabled}
+        onClick={() => {
+          onClick(value);
+        }}
+        active={currentValue === value}
+      />
+    </span>
+  );
+};
+
+interface DropdownProps {
+  options: DropdownOptionProps[];
+  label?: string;
+  icon?: string;
+  align?: 'left' | 'right';
+  buttonStyle?: React.CSSProperties;
+  contentStyle?: React.CSSProperties;
+  value?: any;
+  disabled?: boolean;
+  iconOnRight?: boolean;
+}
+
+export const Dropdown = ({
+  options,
+  label,
+  icon = 'expand_more',
+  align = 'left',
+  buttonStyle = {},
+  contentStyle = {},
+  value = null,
+  disabled = false,
+  iconOnRight = true,
+}: DropdownProps) => {
+  const _contentStyle = { ...contentStyle };
+  if (align === 'right') _contentStyle.right = 0;
+
+  return (
+    <div className={clsx('nb-dropdown', { disabled })}>
+      <Button
+        className="dropbtn"
+        style={buttonStyle}
+        icon={icon}
+        label={label}
+        iconOnRight={iconOnRight}
+        disabled={disabled}
+      />
+      <div className="dropdown-content" style={_contentStyle}>
+        {(options ?? []).map((option, idx) => (
+          <DropdownOption
+            key={idx}
+            currentValue={value}
+            value={option.value}
+            label={option.label}
+            icon={option.icon}
+            separator={option.separator}
+            disabled={option.disabled}
+            hlColor={option.hlColor}
+            style={option.style}
+            onClick={option.onClick}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+Dropdown.displayName = 'Dropdown';
