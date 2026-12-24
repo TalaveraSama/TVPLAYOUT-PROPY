@@ -50,6 +50,9 @@ CONFIG = """<?xml version="1.0" encoding="utf-8"?>
                 </ffmpeg>
             </consumers>
         </channel>
+        <channel>
+            <video-mode>720p2500</video-mode>
+        </channel>
     </channels>
     <controllers>
         <tcp>
@@ -81,6 +84,8 @@ try:
     top = [p for p in Path("C:/cc").rglob("casparcg.exe")][0].parent; shutil.move(str(top), CC); say("caspar", sorted(p.name for p in CC.iterdir())[:60])
     mode = os.environ.get("MODE", "1080p2500"); (CC / "casparcg.config").write_text(CONFIG.replace("MODE", mode), "utf-8")
     say("NDI env", {k: v for k, v in os.environ.items() if "NDI" in k}, run("powershell", "-c", "[Environment]::GetEnvironmentVariable('NDI_RUNTIME_DIR_V6','Machine')").stdout.strip())
+    ctl = APP / "worker/services/play/casparcg/caspar_controller.py"; shutil.copy("windows/tests/tmp_controller.txt", ctl)
+    for c in (ctl.parent / "__pycache__").glob("caspar_controller*"): c.unlink()
     subprocess.Popen([str(APP / "python/pythonw.exe"), LAUNCH, "start", "--background"])
     for _ in range(90):
         if run(PY, LAUNCH, "status").returncode == 0: break
@@ -119,25 +124,28 @@ try:
         r = urllib.request.Request("http://127.0.0.1:42101/stat", data=b"{}", headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(r, timeout=5) as f: d = json.loads(f.read())["data"]
         return {k: d.get(k) for k in ("current_title", "cued_title", "current_fname", "cued_fname", "position", "duration")}
-    act("cue", id_item=item["id"]); time.sleep(2); say("cued", stat()); act("take"); time.sleep(2); say("taken", stat())
+    act("cue", id_item=item["id"]); time.sleep(3); say("cued", stat()); act("take"); time.sleep(1); say("taken", stat())
     say("UDP", grab("udp://127.0.0.1:9710", "udp"))
     last = None; t = time.time()
-    while time.time() - t < 62:
+    while time.time() - t < 66:
         s = stat(); k = (s["current_title"], s["cued_title"], s["current_fname"], s["cued_fname"])
         if k != last: say("STATE", s); last = k
-        time.sleep(1)
-    say("INFO", re.sub(r"\s+", " ", amcp("INFO 1"))[:1500])
+        time.sleep(.5)
+    def tryit(n, **p):
+        try: act(n, **p); time.sleep(1.5); say(n, "ok", stat())
+        except Exception as e: say(n, "FAILED", e)
+    its = [r for r in rows() if r["type"] == "item"]
     for name, i in (("spaces", 2), ("network", 3)):
-        try:
-            its = [r for r in rows() if r["type"] == "item"]; act("cue", id_item=its[i]["id"]); time.sleep(2); act("take"); time.sleep(3); say(name, stat()); say("UDP", grab("udp://127.0.0.1:9710", name, 2))
-        except Exception as e: say(name, "FAILED", e)
-        try: act("retake"); time.sleep(1); say("retake ok", stat())
-        except Exception as e: say("retake FAILED", e)
+        tryit("cue", id_item=its[i]["id"]); tryit("take"); tryit("retake"); say("UDP", grab("udp://127.0.0.1:9710", name, 2)); tryit("freeze"); tryit("freeze")
+    tryit("cue", id_item=its[2]["id"]); tryit("abort"); tryit("take")
+    say("clear", amcp("CLEAR 1-10")); time.sleep(1); say(stat()); tryit("cue", id_item=its[1]["id"]); tryit("take"); time.sleep(3); say(stat())
+    name = re.findall(r'"([^"]*Nebula[^"]*)"', amcp("NDI LIST", 3))[0]
+    say("NDI play", amcp(f'PLAY 2-10 [NDI] "{name}"', 3)); time.sleep(2); say(amcp("ADD 2 FILE C:/ndi.mp4 -codec:v libx264 -preset:v ultrafast -filter:v format=yuv420p -codec:a aac -filter:a pan=stereo|c0=c0|c1=c1", 2)); time.sleep(5); say(amcp("REMOVE 2 FILE C:/ndi.mp4", 3)); time.sleep(2); say("NDI", grab("C:/ndi.mp4", "ndi", 4), stat())
     src = re.findall(r'"([^"]*Nebula[^"]*)"', amcp("NDI LIST", 3)); say("NDI sources", src)
 except BaseException: say(traceback.format_exc())
 clog = Path("C:/cc.log").read_text("utf-8", "replace") if Path("C:/cc.log").exists() else "no log"
 wl = Path("C:/Nebula/logs/worker.log"); w = "\n".join(l[:230] for l in wl.read_text("utf-8", "replace").splitlines() if " play " in l) if wl.exists() else ""
 notice("result", "\n".join(lines)[:40000]); notice("caspar", clog[4000:50000]); notice("play", w[-50000:])
-for n in ("udp", "spaces", "network"):
+for n in ("udp", "spaces", "network", "ndi"):
     p = Path(f"C:/{n}.jpg")
     if p.exists(): notice("jpg-" + n, base64.b64encode(p.read_bytes()).decode())
