@@ -1,0 +1,40 @@
+name: TMP CasparCG
+on:
+  push:
+    branches: [arena/b1ab5d74-tvplayout-propy]
+permissions:
+  contents: read
+  checks: write
+jobs:
+  caspar:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - uses: astral-sh/setup-uv@v10.4.2
+      - shell: bash
+        run: |
+          yarn="npx --yes --package @yarnpkg/cli-dist@4.18.0 yarn"
+          (cd frontend && $yarn install --immutable && $yarn build)
+          uv run --no-project --with pefile==2024.8.26 python windows/build.py 6.2.0-windows.0
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: "1"
+        run: |
+          mkdir C:\dl; Copy-Item windows/dist/*.exe C:\dl
+          gh release download v2.5.1-stable -R CasparCG/server -p "*windows.zip" -D C:\dl
+          gh release download 26.3.2 -R pal1000/mesa-dist-win -p "mesa3d-26.3.2-release-msvc.7z" -D C:\dl
+          7z x C:\dl\casparcg-server-v2.5.1-windows.zip -oC:\cc -y | Out-Null
+          7z x C:\dl\mesa3d-26.3.2-release-msvc.7z -oC:\mesa -y | Out-Null
+          $cc = (Get-ChildItem C:\cc -Recurse -Filter casparcg.exe)[0].DirectoryName
+          Copy-Item C:\mesa\x64\*.dll $cc
+          Invoke-WebRequest "https://downloads.ndi.tv/SDK/NDI_SDK/NDI%206%20Runtime.exe" -OutFile C:\dl\ndi.exe
+          Start-Process C:\dl\ndi.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $env:NDI_RUNTIME_DIR_V6 = [Environment]::GetEnvironmentVariable("NDI_RUNTIME_DIR_V6", "Machine")
+          Start-Process (Get-ChildItem C:\dl\Nebula*.exe).FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          & "$env:ProgramFiles\Nebula\python\python.exe" windows/tests/tmp_caspar.py
