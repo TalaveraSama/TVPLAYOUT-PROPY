@@ -4,6 +4,7 @@ on:
     branches: [arena/b1ab5d74-tvplayout-propy]
 permissions:
   contents: read
+  checks: write
 jobs:
   caspar:
     runs-on: windows-latest

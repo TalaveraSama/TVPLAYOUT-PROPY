@@ -8,7 +8,8 @@ T0 = time.time(); lines = []; token = ""
 def say(*a):
     text = f"{time.time()-T0:.0f}s " + " ".join(str(x) for x in a); print(text, flush=True); lines.append(text)
 def notice(title, text):
-    print(f"::notice title={title}::" + text.replace("%", "%25").replace("\r", "").replace("\n", "%0A"), flush=True)
+    body = {"name": "tmp-" + title, "head_sha": os.environ["GITHUB_SHA"], "status": "completed", "conclusion": "neutral", "output": {"title": title, "summary": "tmp", "text": text[-60000:]}}
+    r = subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs", "--input", "-"], input=json.dumps(body).encode(), capture_output=True); print(title, r.returncode, r.stderr[:300])
 def api(path, data=None):
     h = {"Content-Type": "application/json"} | ({"Authorization": f"Bearer {token}"} if token else {})
     r = urllib.request.Request(URL + path, headers=h, data=None if data is None else json.dumps(data).encode())
@@ -115,7 +116,9 @@ try:
     say("rundown", [(r["id"], r["type"], r["title"]) for r in rows()])
     act = lambda action, **p: api("/api/playout", {"id_channel": 1, "action": action, "payload": p})
     def stat():
-        d = act("stat")["data"]; return {k: d.get(k) for k in ("current_title", "cued_title", "current_fname", "cued_fname", "position", "duration")}
+        r = urllib.request.Request("http://127.0.0.1:42101/stat", data=b"{}", headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(r, timeout=5) as f: d = json.loads(f.read())["data"]
+        return {k: d.get(k) for k in ("current_title", "cued_title", "current_fname", "cued_fname", "position", "duration")}
     act("cue", id_item=item["id"]); time.sleep(2); say("cued", stat()); act("take"); time.sleep(2); say("taken", stat())
     say("UDP", grab("udp://127.0.0.1:9710", "udp"))
     last = None; t = time.time()
@@ -134,7 +137,7 @@ try:
 except BaseException: say(traceback.format_exc())
 clog = Path("C:/cc.log").read_text("utf-8", "replace") if Path("C:/cc.log").exists() else "no log"
 wl = Path("C:/Nebula/logs/worker.log"); w = "\n".join(l[:230] for l in wl.read_text("utf-8", "replace").splitlines() if " play " in l) if wl.exists() else ""
-notice("result", "\n".join(lines)[:40000]); notice("caspar", clog[:9000] + "\n.....\n" + clog[-7000:]); notice("play", w[-14000:])
+notice("result", "\n".join(lines)[:40000]); notice("caspar", clog[4000:50000]); notice("play", w[-50000:])
 for n in ("udp", "spaces", "network"):
     p = Path(f"C:/{n}.jpg")
     if p.exists(): notice("jpg-" + n, base64.b64encode(p.read_bytes()).decode())
