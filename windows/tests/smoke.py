@@ -243,7 +243,8 @@ def main() -> None:
     cue = {"id_channel": 1, "action": "cue", "payload": {"id_item": item["id"]}}
     api("/api/playout", cue)
     api("/api/playout", {"id_channel": 1, "action": "take", "payload": {}})
-    expected = [f'LOADBG 1-10 "movies/{title}" AUTO', "PLAY 1-10"]
+    # Not AUTO: with nothing on air, CasparCG would play it before the take
+    expected = [f'LOADBG 1-10 "movies/{title}"', "PLAY 1-10"]
     assert caspar.commands == expected, caspar.commands
 
     step("restart asked in the web")

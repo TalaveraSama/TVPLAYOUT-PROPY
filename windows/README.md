@@ -36,28 +36,30 @@ Emitir con CasparCG
 -------------------
 
 Nebula programa y controla la emisión, pero la señal la genera
-[CasparCG Server](https://github.com/CasparCG/server/releases), que se instala aparte.
-Con CasparCG en el mismo equipo:
+[CasparCG Server](https://github.com/CasparCG/server/releases) 2.5, que se instala aparte
+y necesita una tarjeta gráfica con OpenGL 4.5. Con CasparCG en el mismo equipo:
 
-1. En `casparcg.config`, pon como `<media-path>` la carpeta `media.dir` de Nebula, y haz
-   que envíe su estado a Nebula:
-
-   ```xml
-   <osc>
-     <predefined-clients>
-       <predefined-client>
-         <address>127.0.0.1</address>
-         <port>5253</port>
-       </predefined-client>
-     </predefined-clients>
-   </osc>
-   ```
-
-2. Inicia CasparCG. En Nebula, inicia el servicio **play** en **System → Services**, y
+1. Descarga el `.zip` de Windows, descomprímelo y copia encima
+   [`casparcg.config`](casparcg.config). Si tus datos no están en `C:\Nebula`, cambia en
+   él `<media-path>`.
+2. Para la salida NDI, instala NDI Runtime: `winget install NDI.NDIRuntime`.
+3. Abre `casparcg.exe`. En Nebula, inicia el servicio **play** en **System → Services**, y
    activa ahí su inicio automático si quieres que arranque siempre.
+4. En **Scheduler** crea un evento con la primera película y en **Rundown** añade las
+   demás. Haz doble clic en la primera para prepararla y pulsa **Take**: sale al aire y
+   después siguen las otras, en orden.
+
+La señal llega a otros programas así:
+
+| Programa | Cómo recibirla |
+| --- | --- |
+| vMix | Add Input → NDI / Desktop Capture → `EQUIPO (Nebula)` |
+| OBS, por NDI | Con [DistroAV](https://github.com/DistroAV/DistroAV) (`winget install DistroAV.DistroAV`): fuente NDI → `EQUIPO (Nebula)` |
+| OBS, sin complementos | Fuente multimedia, sin «Archivo local», con la entrada `udp://127.0.0.1:9710` |
 
 El canal está en `settings/channels.py`, a 25 fotogramas por segundo. Si el tuyo va a
-otra velocidad (29,97 en gran parte de América), cámbiala ahí.
+otra velocidad (29,97 en gran parte de América), cámbiala ahí y en
+`<video-mode>` de `casparcg.config`.
 
 Configurar
 ----------
