@@ -1,0 +1,20 @@
+name: TMP media folders
+on:
+  push:
+    branches: [arena/b1ab5d74-tvplayout-propy]
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: "1"
+        run: |
+          gh release download v6.2.0-windows.1 -p "*Setup.exe" -D C:\dl
+          Start-Process (Get-ChildItem C:\dl\*.exe).FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          & "$env:ProgramFiles\Nebula\python\python.exe" windows/tests/tmp_media.py
