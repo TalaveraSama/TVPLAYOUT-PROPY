@@ -17,7 +17,7 @@ Nebula 6.2.0 para **Windows 10 y 11 (64 bits)**, en un instalador y sin Docker. 
 - La lista avanza sola desde la primera película, y también con nombres que tienen puntos.
 - **Retake** y **Abort** funcionan con nombres que tienen espacios.
 - La primera película espera a **Take** para salir al aire.
-- `casparcg.config` listo para enviar la señal a OBS y vMix.
+- [`casparcg.config`](https://github.com/TalaveraSama/TVPLAYOUT-PROPY/blob/main/windows/casparcg.config) listo para enviar la señal a [OBS y vMix](https://github.com/TalaveraSama/TVPLAYOUT-PROPY/blob/main/windows/README.md#emitir-con-casparcg).
 
 ### Limitaciones
 

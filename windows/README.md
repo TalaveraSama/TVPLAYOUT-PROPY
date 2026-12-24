@@ -45,9 +45,11 @@ y necesita una tarjeta gráfica con OpenGL 4.5. Con CasparCG en el mismo equipo:
 2. Para la salida NDI, instala NDI Runtime: `winget install NDI.NDIRuntime`.
 3. Abre `casparcg.exe`. En Nebula, inicia el servicio **play** en **System → Services**, y
    activa ahí su inicio automático si quieres que arranque siempre.
-4. En **Scheduler** crea un evento con la primera película y en **Rundown** añade las
-   demás. Haz doble clic en la primera para prepararla y pulsa **Take**: sale al aire y
-   después siguen las otras, en orden.
+4. En **Scheduler**, arrastra la primera película de la lista de la izquierda a la hora
+   que quieras: se crea un evento.
+5. En **Rundown**, activa los botones **Edit** y **Control** y arrastra las demás películas
+   debajo de la primera. Haz doble clic en la primera para prepararla y pulsa **Take**:
+   sale al aire y después siguen las otras, en orden.
 
 La señal llega a otros programas así:
 
