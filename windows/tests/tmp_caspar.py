@@ -87,7 +87,7 @@ try:
     say("nebula ready"); token = api("/api/login", {"username": "admin", "password": "nebula"})["access_token"]
     share = Path("D:/Compartida"); share.mkdir()
     me = run("whoami").stdout.strip(); run("powershell", "-c", f"New-SmbShare -Name Peliculas -Path D:\\Compartida -ReadAccess '{me}'")
-    say(run("cmd", "/c", f'mklink /D "{MEDIA}\\movies\\Red" "\\\\localhost\\Peliculas"').stdout.strip())
+    r = subprocess.run(f'cmd /c mklink /D "{MEDIA}\\movies\\Red" "\\\\localhost\\Peliculas"', capture_output=True, text=True, errors="replace"); say(r.stdout, r.stderr)
     movies = [("Rojo", MEDIA / "movies/Acción/Rambo (1982)/Rambo.mp4", "red", 400), ("Verde", MEDIA / "movies/The.Matrix.1999.1080p.mp4", "green", 600),
               ("Azul", MEDIA / "movies/Con espacios y ñ.mkv", "blue", 800), ("Red", share / "Años 80/Película en red.mp4", "yellow", 1000)]
     for t, p, color, f in movies:
@@ -107,7 +107,7 @@ try:
     api("/api/services", {"start": 5, "auto": 5}); time.sleep(12)
     noon = time.time() // 86400 * 86400 + 12 * 3600; date = time.strftime("%Y-%m-%d", time.gmtime(noon))
     by = {x["path"]: x["id"] for x in a}
-    ids = [next(i for p, i in by.items() if k in p) for k in ("Rambo", "Matrix", "espacios", "red")]
+    ids = [next(i for p, i in by.items() if k in p) for k in ("Rambo", "Matrix", "espacios", "/Red/")]
     api("/api/scheduler", {"id_channel": 1, "date": date, "events": [{"start": int(noon), "id_asset": ids[0]}]})
     rows = lambda: api("/api/rundown", {"id_channel": 1, "date": date})["rows"]
     item = next(r for r in rows() if r["type"] == "item"); 
