@@ -236,8 +236,49 @@ index 458a7ed..585b40d 100644
          db = DB()
          db.query(query, args)
          rows = db.fetchall()
+diff --git a/services/play/casparcg/amcp.py b/services/play/casparcg/amcp.py
+index ed1591d..4173e6b 100644
+--- a/services/play/casparcg/amcp.py
++++ b/services/play/casparcg/amcp.py
+@@ -31,6 +31,9 @@ class CasparCG:
+         self.host = host
+         self.port = port
+         self.timeout = timeout
++        # LOADBG of a large file on a network share can take minutes before
++        # CasparCG answers; the caller can allow it with timeout=<seconds>.
++        self.query_timeout = timeout
+         self.connection: socket.socket | None = None
+         self._buffer = b""
+         self.lock = threading.Lock()
+@@ -81,6 +84,7 @@ class CasparCG:
+ 
+     def query(self, query: str, **kwargs) -> str | None:
+         """Send an AMCP command"""
++        timeout = kwargs.pop("timeout", None)
+         if self.lock.locked():
+             log.trace(f"Waiting for CasparCG connection unlock: {query}")
+         with self.lock:
+@@ -95,6 +99,8 @@ class CasparCG:
+                     log.debug(f"Executing AMCP: {query}")
+ 
+             query_bytes = f"{query}{DELIM}".encode()
++            if timeout is not None:
++                self.connection.settimeout(timeout)
+ 
+             try:
+                 self.connection.sendall(query_bytes)
+@@ -116,6 +122,9 @@ class CasparCG:
+             except Exception as e:
+                 log.traceback()
+                 raise CasparConnectionException("CasparCG query failed") from e
++            finally:
++                if timeout is not None and self.connection:
++                    self.connection.settimeout(self.timeout)
+ 
+             result = result_bytes.decode("utf-8").strip()
+ 
 diff --git a/services/play/casparcg/caspar_controller.py b/services/play/casparcg/caspar_controller.py
-index c9768bd..29ee31c 100644
+index c9768bd..7d02c86 100644
 --- a/services/play/casparcg/caspar_controller.py
 +++ b/services/play/casparcg/caspar_controller.py
 @@ -4,6 +4,7 @@ import time
@@ -340,7 +381,7 @@ index c9768bd..29ee31c 100644
  
          if auto:
              query_list.append("AUTO")
-@@ -253,6 +294,9 @@ class CasparController(BaseController):
+@@ -253,12 +294,17 @@ class CasparController(BaseController):
  
          query = " ".join(query_list)
  
@@ -350,7 +391,26 @@ index c9768bd..29ee31c 100644
          self.cueing = fname
          self.cueing_item = item
          self.cueing_time = time.time()
-@@ -307,7 +351,8 @@ class CasparController(BaseController):
+ 
+         try:
+-            self.query(query)
++            # 10 minutes: loading a movie from a network share can take
++            # minutes. Returning after that is fine; the clue is cued.
++            self.query(query, timeout=600)
+         except CasparException:
+             self.cued_item = None
+             self.cued_fname = None
+@@ -266,6 +312,9 @@ class CasparController(BaseController):
+             self.cueing_item = None
+             self.cueing_time = 0
+             raise
++        # The load may have blocked for a while; don't let the "Cueing again"
++        # watchdog think the cue was lost as soon as the loop resumes.
++        self.cueing_time = time.time()
+ 
+         if play:
+             nebula.log.debug(f"Play command sent for {item} ({fname})")
+@@ -307,7 +356,8 @@ class CasparController(BaseController):
              )
          try:
              query = (
@@ -360,7 +420,7 @@ index c9768bd..29ee31c 100644
              )
              self.query(query)
              self.stalled = False
-@@ -333,7 +378,7 @@ class CasparController(BaseController):
+@@ -333,7 +383,7 @@ class CasparController(BaseController):
          if layer is None:
              layer = self.caspar_feed_layer
          assert self.cued_item, "Unable to abort. No item is cued."
