@@ -45,7 +45,9 @@ class PlayoutControl(APIRequest):
             response = requests.post(
                 f"{controller_url}/{request.action.value}",
                 json=request.payload,
-                timeout=4,
+                # Cargar una película de una carpeta de red lenta puede
+                # tardar minutos (CasparCG responde al terminar el LOADBG).
+                timeout=600 if request.action.value in ("cue", "take") else 4,
             )
         except requests.exceptions.ConnectionError as e:
             nebula.log.error("Unable to connect to playout controller")
