@@ -454,6 +454,7 @@ class Nebula:
                 if not (self.data_dir / name).exists():
                     shutil.copytree(APP_DIR / "defaults" / name, self.data_dir / name)
             self._migrate_play_autostart()
+            self._prioritize_commercials()
             self.config = Config.load(self.config_path)
         except OSError as e:
             raise StartError(
@@ -487,6 +488,41 @@ class Nebula:
         )
         path.write_text(updated, "utf-8")
         self.log("nebula").info("Activado el arranque automático del servicio play")
+
+    def _prioritize_commercials(self) -> None:
+        """Los comerciales primero en el orden de carpetas que recorre watch.
+
+        Watch visita las carpetas en el orden del archivo. Si las películas
+        están en una carpeta de red lenta puede tirarse mucho tiempo allí
+        antes de llegar a los comerciales, que normalmente son locales.
+        """
+        path = self.data_dir / "settings" / "services.py"
+        try:
+            lines = path.read_text("utf-8").splitlines(keepends=True)
+        except OSError:
+            return
+        if any(line.strip() == "# watch: commercials first" for line in lines):
+            return
+        index = next(
+            (
+                i
+                for i, line in enumerate(lines)
+                if 'path="media.dir/commercials"' in line
+            ),
+            None,
+        )
+        if index is None:
+            return
+        commercial = lines.pop(index)
+        service_line = next(
+            (i for i, line in enumerate(lines) if line.strip() == "<service>"),
+            None,
+        )
+        if service_line is None:
+            return
+        lines.insert(service_line + 1, commercial)
+        lines.append("# watch: commercials first\n")
+        path.write_text("".join(lines), "utf-8")
 
     def _env(self, *python_path: Path) -> dict[str, str]:
         config = self.config

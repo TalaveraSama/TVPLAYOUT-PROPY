@@ -67,6 +67,10 @@ Notas para bibliotecas grandes:
   atasca.
 - Puedes ver el estado de los servicios y sus mensajes en `C:\Nebula\logs`
   (`worker.log` es el más útil para `watch`, `meta` y `play`).
+- El servicio `watch` recorre `commercials` antes que `movies`: así los anuncios
+  locales aparecen aunque la biblioteca de películas esté en una carpeta de red
+  lenta. Si acabas de copiar comerciales, espera a que `meta` los analice (estado
+  **Online**) antes de generar la parrilla.
 
 ## 5. Crear la parrilla 24/7 en un clic
 
@@ -146,7 +150,7 @@ con audio ligeramente desfasado si el equipo va justo de CPU/GPU.
 | Síntoma | Qué mirar |
 | --- | --- |
 | «No hay películas listas para emitir…» | Espera a que el análisis las ponga **Online**, o elige otra carpeta. Mira `logs\worker.log`. |
-| «No hay comerciales listos…» | Igual, con los comerciales; o pon 0 comerciales por película. |
+| «No hay comerciales listos…» | Mira que los archivos estén **Online** en la web; si los acabas de copiar, espera un poco y reintenta. Comprueba `logs\worker.log`. O pon 0 comerciales por película. |
 | «Ya hay N eventos programados…» | Activa **Sustituir lo ya programado en ese rango** o cambia la fecha. |
 | No sale imagen / no hay señal | Mira «Motor de emisión (CasparCG)» en la ventana de Nebula y `logs\casparcg.log`. Si en `logs\worker.log` dice `Unable to connect amcp`, el motor no escucha en el puerto 5250: puede faltar una tarjeta con OpenGL 4.5 o que otro `casparcg.exe` ocupe el puerto. |
 | El canal se quedó repitiendo la última película | Se acabó la parrilla: vuelve a pulsar **Parrilla 24/7** (o activa el piloto automático). |

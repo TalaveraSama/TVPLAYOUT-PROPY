@@ -15,6 +15,7 @@ Nebula 6.2.0 para **Windows 10 y 11 (64 bits)**, en un instalador y sin Docker. 
 
 ### Cambios
 
+- **Comerciales primero**: con una biblioteca de películas en red lenta, `watch` podía tardar minutos en llegar a la carpeta local de comerciales y `meta` barría todos los assets antes de atender los recién detectados. Ahora `watch` recorre `commercials` primero y `meta` atiende primero los archivos nuevos; el barrido inicial espera unos segundos.
 - **CasparCG integrado**: se instala con Nebula y arranca solo (la ventana muestra «Motor de emisión (CasparCG)»). Nebula genera su configuración con las rutas de la carpeta de datos; la salida NDI se activa si está instalado el runtime de NDI.: genera días de programación con películas seguidas de sus comerciales, con opción de barajar, sustituir lo programado y mantener la parrilla siempre programada.
 - El piloto automático añade bloques nuevos cuando se acerca el final de lo programado.
 - Nueva [guía 24/7 en español](https://github.com/TalaveraSama/TVPLAYOUT-PROPY/blob/main/windows/GUIA-24-7.md).

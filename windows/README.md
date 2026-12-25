@@ -33,6 +33,9 @@ Hay dos formas:
   verlos en el navegador.
 - Crea el asset en la web y súbelo con **Upload media**.
 
+El servicio `watch` recorre `commercials` antes que `movies`: así los anuncios
+locales aparecen aunque la biblioteca de películas esté en una carpeta de red lenta.
+
 Crear la parrilla 24/7
 -----------------------
 
