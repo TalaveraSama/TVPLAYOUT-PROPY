@@ -1,4 +1,4 @@
-﻿; Instalador de Nebula para Windows 10 y 11. Lo compila windows/build.py.
+; Instalador de Nebula para Windows 10 y 11. Lo compila windows/build.py.
 
 [Setup]
 AppId={{5E0C1B7C-6E0F-4B0E-9D2B-7C0B5C1A6F42}
@@ -43,6 +43,7 @@ Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\pgsql"
 Type: filesandordirs; Name: "{app}\redis"
 Type: filesandordirs; Name: "{app}\ffmpeg"
+Type: filesandordirs; Name: "{app}\casparcg"
 Type: filesandordirs; Name: "{app}\server"
 Type: filesandordirs; Name: "{app}\server-libs"
 Type: filesandordirs; Name: "{app}\worker"
@@ -77,6 +78,7 @@ Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\pgsql"
 Type: filesandordirs; Name: "{app}\redis"
 Type: filesandordirs; Name: "{app}\ffmpeg"
+Type: filesandordirs; Name: "{app}\casparcg"
 Type: filesandordirs; Name: "{app}\server"
 Type: filesandordirs; Name: "{app}\server-libs"
 Type: filesandordirs; Name: "{app}\worker"

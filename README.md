@@ -27,10 +27,13 @@ Apart from this server repository, Nebula consists of the following other reposi
 Windows 10 and 11
 -----------------
 
-This fork also has an installer for Windows, without Docker: server, worker, database and
-everything else they need. Download it from the
+This fork also has an installer for Windows, without Docker: server, worker, database,
+FFmpeg and CasparCG (the playout engine). The launcher starts and supervises all of
+them. Download it from the
 [releases](https://github.com/TalaveraSama/TVPLAYOUT-PROPY/releases/latest).
-[windows/README.md](windows/README.md) explains how to use and build it (in Spanish).
+[windows/README.md](windows/README.md) explains how to use and build it (in Spanish)
+and [windows/GUIA-24-7.md](windows/GUIA-24-7.md) how to schedule movies and
+commercials 24/7.
 
 Key features
 ------------

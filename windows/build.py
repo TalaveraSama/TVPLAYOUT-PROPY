@@ -73,6 +73,13 @@ FFMPEG = Download(
     "ffmpeg-n8.1.3-1018-g945159fc5b-win64-gpl-shared-8.1.zip",
     "c857d67074b27ebbe31f22aaffea840dbf471d199c141b7fa89f1f18c28c4022",
 )
+# El motor de emisión. El zip incluye sus DLL; el explorador de medios
+# (casparcg-scanner) no se usa y se quita al montar la carpeta.
+CASPARCG = Download(
+    f"{GITHUB}/CasparCG/server/releases/download/v2.5.1-stable/"
+    "casparcg-server-v2.5.1-windows.zip",
+    "c0756f53f49908fba94f17a43b83d45fd275201e24ab1676530d7bb26832efc6",
+)
 INNO_SETUP = Download(
     f"{GITHUB}/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe",
     "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0",
@@ -173,6 +180,25 @@ def add_ffmpeg() -> None:
     add_license("FFmpeg", next(source.glob("LICENSE*")))
 
 
+def add_casparcg() -> None:
+    """El motor de emisión que usa el servicio play, dentro de la instalación."""
+    source = extract(CASPARCG)
+    target = APP / "casparcg"
+    shutil.copytree(source, target)
+    remove(
+        target,
+        "casparcg-scanner-*.exe",  # Nebula no usa su explorador de medios
+        "casparcg_auto_restart.bat",
+        "casparcg.config",  # Nebula escribe el suyo (casparcg.config.template)
+        "casparcg.exp",
+        "casparcg.lib",
+        "CHANGELOG.md",
+        "README.md",
+        "cef-cache",
+    )
+    add_license("CasparCG", source / "LICENSE")
+
+
 def install_requirements(project: Path, target: Path, *options: str) -> None:
     """The versions of uv.lock, checked with its hashes."""
     requirements = BUILD / f"{target.name}.txt"
@@ -238,6 +264,10 @@ def add_own_files(version: str) -> None:
     ignore = shutil.ignore_patterns("__pycache__")
     for name in ("launcher", "defaults"):
         shutil.copytree(WINDOWS_DIR / name, APP / name, ignore=ignore)
+    shutil.copy2(
+        WINDOWS_DIR / "casparcg.config",
+        APP / "casparcg" / "casparcg.config.template",
+    )
     shutil.copy2(WINDOWS_DIR / "nebula.ico", APP)
     (APP / "version.txt").write_text(version, "utf-8")
     (APP / "licenses" / "LEEME.txt").write_text(
@@ -249,8 +279,9 @@ def add_own_files(version: str) -> None:
                 f"Nebula: {GITHUB}/TalaveraSama/TVPLAYOUT-PROPY (tag v{version})",
                 f"nebula-worker: {WORKER_REPOSITORY}/tree/{WORKER_COMMIT}, con el "
                 "parche windows/patches/nebula-worker.patch de Nebula",
-                *(d.url for d in (PYTHON, POSTGRESQL, REDIS, FFMPEG)),
+                *(d.url for d in (PYTHON, POSTGRESQL, REDIS, FFMPEG, CASPARCG)),
                 f"FFmpeg: {GITHUB}/BtbN/FFmpeg-Builds y https://ffmpeg.org",
+                f"CasparCG Server 2.5.1 (GPLv3): {GITHUB}/CasparCG/server",
                 "",
             ]
         ),
@@ -277,7 +308,7 @@ def add_vc_runtime() -> None:
         raise SystemExit("The runtime of Visual C++ isn't in this computer")
     print(f"Visual C++ runtime: {found[-1]}")
     for dll in found[-1].glob("*.dll"):
-        for directory in (APP / "python", APP / "pgsql" / "bin"):
+        for directory in (APP / "python", APP / "pgsql" / "bin", APP / "casparcg"):
             shutil.copy2(dll, directory)
 
 
@@ -291,6 +322,7 @@ def check_dlls() -> None:
         "pgsql": ("pgsql",),
         "redis": ("redis",),
         "ffmpeg": ("ffmpeg",),
+        "casparcg": ("casparcg",),
     }
     missing = set()
     for directories in components.values():
@@ -374,6 +406,7 @@ def main() -> None:
     add_postgresql()
     add_redis()
     add_ffmpeg()
+    add_casparcg()
     add_server()
     add_worker()
     add_own_files(version)

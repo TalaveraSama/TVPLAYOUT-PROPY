@@ -3,7 +3,8 @@ Nebula para Windows 10 y 11
 
 Un instalador con todo lo necesario para usar Nebula en un equipo, sin Docker:
 el servidor web, [nebula-worker](https://github.com/nebulabroadcast/nebula-worker)
-(proceso de medios y control de la emisión), PostgreSQL, Redis y FFmpeg.
+(proceso de medios y control de la emisión), PostgreSQL, Redis, FFmpeg y
+CasparCG Server (el motor de emisión).
 
 Instalar
 --------
@@ -49,36 +50,32 @@ Después, en **Rundown**, haz doble clic en el primer elemento del bloque que to
 y pulsa **Take**; la lista sigue sola. La guía paso a paso (CasparCG, comerciales,
 piloto automático, problemas frecuentes) está en [GUIA-24-7.md](GUIA-24-7.md).
 
-Emitir con CasparCG
--------------------
+Emitir: CasparCG ya va incluido
+-------------------------------
 
-Nebula programa y controla la emisión, pero la señal la genera
-[CasparCG Server](https://github.com/CasparCG/server/releases) 2.5, que se instala aparte
-y necesita una tarjeta gráfica con OpenGL 4.5. Con CasparCG en el mismo equipo:
+El instalador trae **CasparCG Server 2.5.1** dentro de `Program Files\Nebula\casparcg`.
+La ventana de Nebula lo arranca y lo vigila («Motor de emisión (CasparCG)») y el
+servicio **play** arranca solo: no hay que instalar CasparCG aparte ni tocar su
+configuración. Nebula escribe `C:\Nebula\casparcg\casparcg.config` al arrancar, con
+las rutas de tu carpeta de datos (la plantilla está en [`casparcg.config`](casparcg.config)).
 
-1. Descarga el `.zip` de Windows, descomprímelo y copia encima
-   [`casparcg.config`](casparcg.config). Si tus datos no están en `C:\Nebula`, cambia en
-   él `<media-path>`.
-2. Para la salida NDI, instala NDI Runtime: `winget install NDI.NDIRuntime`.
-3. Abre `casparcg.exe`. En Nebula, inicia el servicio **play** en **System → Services**, y
-   activa ahí su inicio automático si quieres que arranque siempre.
-4. En **Scheduler**, arrastra la primera película de la lista de la izquierda a la hora
-   que quieras: se crea un evento.
-5. En **Rundown**, activa los botones **Edit** y **Control** y arrastra las demás películas
-   debajo de la primera. Haz doble clic en la primera para prepararla y pulsa **Take**:
-   sale al aire y después siguen las otras, en orden.
+CasparCG necesita una tarjeta gráfica con OpenGL 4.5 y los drivers al día. Para la
+salida NDI instala NDI Runtime (`winget install NDI.NDIRuntime`); si no está,
+Nebula deja solo la salida UDP.
 
-La señal llega a otros programas así:
+1. En **Scheduler**, programa la parrilla con el botón **Parrilla 24/7** o arrastrando
+   una película a la hora que quieras.
+2. En **Rundown**, activa **Edit** y **Control**. Haz doble clic en el primer elemento
+   del bloque que toque y pulsa **Take**: sale al aire y después sigue todo en orden.
+3. La señal llega a otros programas así:
 
 | Programa | Cómo recibirla |
 | --- | --- |
-| vMix | Add Input → NDI / Desktop Capture → `EQUIPO (Nebula)` |
+| vMix | Add Input → NDI → `EQUIPO (Nebula)` |
 | OBS, por NDI | Con [DistroAV](https://github.com/DistroAV/DistroAV) (`winget install DistroAV.DistroAV`): fuente NDI → `EQUIPO (Nebula)` |
 | OBS, sin complementos | Fuente multimedia, sin «Archivo local», con la entrada `udp://127.0.0.1:9710` |
 
-El canal está en `settings/channels.py`, a 25 fotogramas por segundo. Si el tuyo va a
-otra velocidad (29,97 en gran parte de América), cámbiala ahí y en
-`<video-mode>` de `casparcg.config`.
+El canal está configurado a 25 fotogramas por segundo (`settings/channels.py`).
 
 Configurar
 ----------
@@ -88,6 +85,7 @@ La carpeta de datos (botón **Datos y registros**) contiene:
 | Carpeta o archivo | Qué es |
 | --- | --- |
 | `storages/nebula_01/media.dir` | Los vídeos |
+| `casparcg` | Configuración y datos de CasparCG (se crea al arrancar) |
 | `settings` | Canales, servicios, carpetas vigiladas y conversiones |
 | `plugins`, `worker-plugins` | Complementos del servidor y del worker |
 | `postgres` | La base de datos |
