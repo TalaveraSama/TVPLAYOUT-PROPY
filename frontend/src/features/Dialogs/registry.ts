@@ -1,6 +1,8 @@
 import DatePickerDialog from '@components/DatePickerDialog';
 import type { ComponentProps } from 'react';
 
+import AutoScheduleDialog from '../../pages/Scheduler/AutoScheduleDialog';
+
 import ConfirmDialog from './ConfirmDialog';
 import MetadataDialog from './MetadataDialog';
 import SendToDialog from './SendToDialog';
@@ -19,6 +21,7 @@ export const dialogs = {
   subclips: SubclipsDialog,
   seriesSchedule: SeriesScheduleDialog,
   spreadsheet: SpreadsheetIngestDialog,
+  autoSchedule: AutoScheduleDialog,
 };
 
 export type DialogType = keyof typeof dialogs;

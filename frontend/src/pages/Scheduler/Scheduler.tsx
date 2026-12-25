@@ -13,11 +13,20 @@ import { DateTime } from 'luxon';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'react-toastify';
 
+import type { AutoScheduleOptions } from './AutoScheduleDialog';
 import SchedulerNav from './SchedulerNav';
 
 import type { EventData, SchedulerResponse } from '@/client';
 import { useNebula } from '@/features/Nebula';
+import { getErrorDetail } from '@/lib/utils';
 import nebula from '@/nebula';
+
+interface AutoScheduleResponse {
+  created_events: number;
+  created_items: number;
+  auto_extend: boolean;
+  truncated: boolean;
+}
 
 interface SchedulerProps {
   draggedObjects?: TableDraggableItem[] | null;
@@ -316,6 +325,33 @@ const Scheduler: React.FC<SchedulerProps> = ({ draggedObjects }) => {
       });
   };
 
+  const saveAutoSchedule = async (options: AutoScheduleOptions) => {
+    if (currentChannelId === null) return;
+    setLoading(true);
+    try {
+      const response = await nebula.request('auto-schedule', {
+        id_channel: currentChannelId,
+        date: options.date,
+        days: options.days,
+        movies_folder: options.moviesFolder,
+        commercials_folder: options.commercialsFolder,
+        commercials_per_movie: options.commercialsPerMovie,
+        replace: options.replace,
+        shuffle: options.shuffle,
+        auto_extend: options.autoExtend,
+      });
+      const result = response.data as AutoScheduleResponse;
+      toast.success(
+        `Parrilla creada: ${result.created_events} bloques (${result.created_items} elementos).` +
+          (result.auto_extend ? ' Se ampliará automáticamente.' : '')
+      );
+      loadEvents();
+    } catch (error) {
+      toast.error(getErrorDetail(error, 'No se pudo generar la parrilla'));
+      setLoading(false);
+    }
+  };
+
   const contextMenu: ContextMenuItem[] = [
     {
       label: 'Edit',
@@ -369,6 +405,7 @@ const Scheduler: React.FC<SchedulerProps> = ({ draggedObjects }) => {
         loadEvents={loadEvents}
         loading={loading}
         setLoading={setLoading}
+        onAutoSchedule={(options) => void saveAutoSchedule(options)}
       />
       <Section className="grow nopad">
         {startTime && (

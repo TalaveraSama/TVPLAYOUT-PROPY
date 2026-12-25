@@ -1,0 +1,243 @@
+import {
+  Button,
+  Dialog,
+  Form,
+  FormRow,
+  InputDatetime,
+  InputInteger,
+  InputSwitch,
+  Select,
+} from '@components';
+import { DateTime } from 'luxon';
+import { useMemo, useState } from 'react';
+
+import nebula from '@/nebula';
+
+export interface AutoScheduleOptions {
+  date: string; // YYYY-MM-DD
+  days: number;
+  moviesFolder: number;
+  commercialsFolder: number | null;
+  commercialsPerMovie: number;
+  replace: boolean;
+  shuffle: boolean;
+  autoExtend: boolean;
+}
+
+interface AutoScheduleDialogProps {
+  title: React.ReactNode;
+  defaultDate: string;
+  handleConfirm: (options: AutoScheduleOptions) => void;
+  handleCancel: () => void;
+}
+
+const normalise = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+function guessFolder(
+  folders: Array<{ id: number; name: string }>,
+  patterns: RegExp[]
+): number | null {
+  for (const folder of folders) {
+    const name = normalise(folder.name);
+    if (patterns.some((pattern) => pattern.test(name))) return folder.id;
+  }
+  return null;
+}
+
+const AutoScheduleDialog = ({
+  title,
+  defaultDate,
+  handleConfirm,
+  handleCancel,
+}: AutoScheduleDialogProps) => {
+  const folders = useMemo(
+    () =>
+      (nebula.settings?.folders ?? []).map((folder) => ({
+        id: folder.id,
+        name: folder.name,
+      })),
+    []
+  );
+
+  const initialMovies = useMemo(
+    () =>
+      guessFolder(folders, [/movie/, /film/, /pelicula/]) ??
+      folders.find((folder) => folder.id === 1)?.id ??
+      folders[0]?.id ??
+      null,
+    [folders]
+  );
+  const initialCommercials = useMemo(
+    () =>
+      guessFolder(folders, [
+        /commercial/,
+        /comercial/,
+        /anuncio/,
+        /publicidad/,
+        /advert/,
+      ]),
+    [folders]
+  );
+
+  const [dateValue, setDateValue] = useState(() =>
+    DateTime.fromISO(defaultDate).toSeconds()
+  );
+  const [days, setDays] = useState<number | null>(7);
+  const [moviesFolder, setMoviesFolder] = useState<number | null>(initialMovies);
+  const [commercialsFolder, setCommercialsFolder] = useState<number | null>(
+    initialCommercials
+  );
+  const [commercialsPerMovie, setCommercialsPerMovie] = useState<number | null>(
+    initialCommercials ? 4 : 0
+  );
+  const [shuffle, setShuffle] = useState(true);
+  const [replace, setReplace] = useState(false);
+  const [autoExtend, setAutoExtend] = useState(true);
+
+  const folderOptions = useMemo(
+    () => folders.map((folder) => ({ value: String(folder.id), title: folder.name })),
+    [folders]
+  );
+  const commercialOptions = useMemo(
+    () => [{ value: '0', title: 'Sin comerciales' }, ...folderOptions],
+    [folderOptions]
+  );
+
+  const hasCommercials = commercialsFolder !== null;
+  const adsPerMovie = hasCommercials ? (commercialsPerMovie ?? 0) : 0;
+  // The dialogs' integer inputs are empty (null) when the user clears them.
+  const validDays = days !== null && days >= 1 && days <= 31;
+  const validDate = dateValue > 0;
+  const validAds = adsPerMovie >= 0 && adsPerMovie <= 30;
+  const canConfirm = validDays && validDate && validAds && moviesFolder !== null;
+
+  const onConfirm = () => {
+    if (!canConfirm || moviesFolder === null || days === null) return;
+    handleConfirm({
+      date: DateTime.fromSeconds(dateValue).toFormat('yyyy-MM-dd'),
+      days,
+      moviesFolder,
+      commercialsFolder,
+      commercialsPerMovie: adsPerMovie,
+      replace,
+      shuffle,
+      autoExtend,
+    });
+  };
+
+  const footer = (
+    <>
+      <Button
+        onClick={handleCancel}
+        label="Cancelar"
+        icon="close"
+        hlColor="var(--color-red)"
+      />
+      <Button
+        onClick={onConfirm}
+        label="Generar parrilla"
+        icon="auto_awesome"
+        hlColor="var(--color-green)"
+        disabled={!canConfirm}
+      />
+    </>
+  );
+
+  return (
+    <Dialog
+      onHide={handleCancel}
+      header={title}
+      footer={footer}
+      style={{ width: '680px', maxWidth: '92vw' }}
+    >
+      <Form>
+        <p style={{ marginTop: 0, opacity: 0.85 }}>
+          Rellena la programación con bloques de <strong>una película</strong> y sus
+          <strong> comerciales</strong>, uno detrás de otro. La parrilla empieza a la
+          hora de inicio del día del canal (si la fecha ya pasó, empieza ahora).
+        </p>
+        <FormRow title="Empezar desde">
+          <InputDatetime
+            mode="date"
+            className=""
+            placeholder="aaaa-mm-dd"
+            value={dateValue}
+            onChange={setDateValue}
+          />
+        </FormRow>
+        <FormRow
+          title="Días a programar"
+          tooltip="Cuántos días se cubren en cada generación (1 a 31)."
+        >
+          <InputInteger value={days} min={1} max={31} onChange={setDays} />
+        </FormRow>
+        <FormRow
+          title="Películas"
+          tooltip="Carpeta con películas ya analizadas (estado Online)."
+        >
+          <Select
+            options={folderOptions}
+            value={moviesFolder === null ? null : String(moviesFolder)}
+            onChange={(value) => {
+              setMoviesFolder(value === null ? null : Number(value));
+            }}
+          />
+        </FormRow>
+        <FormRow
+          title="Comerciales"
+          tooltip="Carpeta con comerciales ya analizados (estado Online)."
+        >
+          <Select
+            options={commercialOptions}
+            value={hasCommercials ? String(commercialsFolder) : '0'}
+            onChange={(value) => {
+              if (value === null || value === '0') {
+                setCommercialsFolder(null);
+              } else {
+                setCommercialsFolder(Number(value));
+                if ((commercialsPerMovie ?? 0) === 0) setCommercialsPerMovie(4);
+              }
+            }}
+          />
+        </FormRow>
+        {hasCommercials && (
+          <FormRow
+            title="Comerciales por película"
+            tooltip="Cuántos comerciales van después de cada película."
+          >
+            <InputInteger
+              value={commercialsPerMovie}
+              min={0}
+              max={30}
+              onChange={setCommercialsPerMovie}
+            />
+          </FormRow>
+        )}
+        <FormRow
+          title="Barajar el orden"
+          tooltip="Mezcla las películas; si lo apagas, siguen el orden de la biblioteca."
+        >
+          <InputSwitch value={shuffle} onChange={setShuffle} />
+        </FormRow>
+        <FormRow
+          title="Sustituir lo ya programado en ese rango"
+          tooltip="Sin esto, si hay eventos en el rango no se toca nada."
+        >
+          <InputSwitch value={replace} onChange={setReplace} />
+        </FormRow>
+        <FormRow
+          title="Mantener la parrilla siempre programada"
+          tooltip="Añade más bloques automáticamente antes de que se acabe lo programado. Para quitar el piloto automático, genera otra parrilla con esta opción apagada."
+        >
+          <InputSwitch value={autoExtend} onChange={setAutoExtend} />
+        </FormRow>
+      </Form>
+    </Dialog>
+  );
+};
+
+export default AutoScheduleDialog;

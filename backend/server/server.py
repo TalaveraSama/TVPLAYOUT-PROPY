@@ -16,6 +16,7 @@ from nebula.plugins.frontend import get_frontend_plugins
 from nebula.settings import load_settings
 from nebula.storages import default_storage_path
 from server.auth_cookie import token_from_websocket_cookie
+from server.auto_schedule_task import auto_schedule_task
 from server.endpoints import install_endpoints
 from server.errors import install_error_handlers
 from server.middleware.context import RequestContextMiddleware
@@ -38,11 +39,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await load_settings()
         messaging.start()
         storage_monitor.start()
+        auto_schedule_task.start()
     nebula.log.success("Server started")
 
     yield
 
     nebula.log.info("Stopping server...")
+    await auto_schedule_task.shutdown()
     await messaging.shutdown()
     nebula.log.info("Server stopped")
 
