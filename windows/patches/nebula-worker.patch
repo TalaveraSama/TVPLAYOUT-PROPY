@@ -207,10 +207,48 @@ index 5ba3862..1d994ec 100644
                  raise ConversionError("Unable to move output file") from e
  
 diff --git a/services/play/casparcg/caspar_controller.py b/services/play/casparcg/caspar_controller.py
-index c9768bd..982a4c8 100644
+index c9768bd..29ee31c 100644
 --- a/services/play/casparcg/caspar_controller.py
 +++ b/services/play/casparcg/caspar_controller.py
-@@ -56,7 +56,11 @@ class CasparController(BaseController):
+@@ -4,6 +4,7 @@ import time
+ from typing import TYPE_CHECKING, Any
+ 
+ import nebula
++from nebula.filetypes import FileTypes
+ from nebula.helpers import bin_refresh
+ 
+ from ..base_controller import BaseController
+@@ -14,6 +15,20 @@ if TYPE_CHECKING:
+     from services.play import Service as PlayService
+ 
+ 
++def clip_name(name: str) -> str:
++    """Clip name without the extension of a media file.
++
++    CasparCG reports the name as it was cued: without an extension. What
++    follows a dot is usually a part of the title (The.Movie.1999.1080p)
++    """
++    base, ext = os.path.splitext(name)
++    return base if ext.lstrip(".").lower() in FileTypes.data else name
++
++
++def quoted(fname: str) -> str:
++    return f'"{fname}"' if " " in fname else fname
++
++
+ class CasparController(BaseController):
+     time_unit = "s"
+     service: "PlayService"
+@@ -45,6 +60,8 @@ class CasparController(BaseController):
+         self.cueing: str | None = None  # fname of the item currently being cued
+         self.cueing_time: float = 0
+         self.cueing_item: nebula.Item | None = None
++        # Name and position of the clip on air when cueing started
++        self.cueing_over: tuple[str, float] = ("", 0)
+         self.stalled = False
+ 
+         # To be updated based on CCG data
+@@ -56,7 +73,11 @@ class CasparController(BaseController):
  
          self.connect()
  
@@ -223,18 +261,84 @@ index c9768bd..982a4c8 100644
          self.lock = threading.Lock()
          self.work_thread = threading.Thread(target=self.work, args=())
          self.work_thread.start()
-@@ -240,7 +244,10 @@ class CasparController(BaseController):
+@@ -122,8 +143,8 @@ class CasparController(BaseController):
+         foreground = layer["foreground"]
+         background = layer["background"]
  
+-        current_fname = os.path.splitext(foreground.name)[0]
+-        cued_fname = os.path.splitext(background.name)[0]
++        current_fname = clip_name(foreground.name)
++        cued_fname = clip_name(background.name)
+ 
+         pos = foreground.position
+         dur = foreground.duration
+@@ -197,6 +218,19 @@ class CasparController(BaseController):
+                     self.cueing_item = None
+                     self.cueing = None
+ 
++            elif current_fname == self.cueing and (
++                current_fname != self.cueing_over[0] or pos < self.cueing_over[1]
++            ):
++                # The previous clip had already finished: CasparCG played
++                # this one at once, and it was never in the background
++                self.current_item = self.cueing_item
++                self.cueing_item = None
++                self.cueing = None
++                try:
++                    self.parent.on_change()
++                except Exception:
++                    nebula.log.traceback("Playout on_change failed")
++
+             else:
+                 # nebula.log.debug(f"Waiting for cue {self.cueing} (is {cued_fname})")
+                 if time.time() - self.cueing_time > 5 and self.current_item:
+@@ -238,9 +272,16 @@ class CasparController(BaseController):
+         if layer is None:
+             layer = self.caspar_feed_layer
+ 
++        channel = self.caspar_data[self.caspar_channel]
++        on_air = channel[layer]["foreground"] if channel and channel[layer] else None
++        if self.current_item is None and (not on_air or on_air.producer == "empty"):
++            # CasparCG would play it at once. The operator starts the playout
++            auto = False
++
          query_list = ["PLAY" if play else "LOADBG"]
          query_list.append(f"{self.caspar_channel}-{layer}")
 -        query_list.append(fname)
-+        if " " in fname and item["item_role"] != "live":
-+            query_list.append(f'"{fname}"')
-+        else:  # a live source has parameters
-+            query_list.append(fname)
++        # a live source has parameters
++        query_list.append(fname if item["item_role"] == "live" else quoted(fname))
  
          if auto:
              query_list.append("AUTO")
+@@ -253,6 +294,9 @@ class CasparController(BaseController):
+ 
+         query = " ".join(query_list)
+ 
++        self.cueing_over = (
++            (clip_name(on_air.name), on_air.position) if on_air else ("", 0)
++        )
+         self.cueing = fname
+         self.cueing_item = item
+         self.cueing_time = time.time()
+@@ -307,7 +351,8 @@ class CasparController(BaseController):
+             )
+         try:
+             query = (
+-                f"PLAY {self.caspar_channel}-{layer} {self.current_fname} {seekparams}"
++                f"PLAY {self.caspar_channel}-{layer} "
++                f"{quoted(self.current_fname or '')} {seekparams}"
+             )
+             self.query(query)
+             self.stalled = False
+@@ -333,7 +378,7 @@ class CasparController(BaseController):
+         if layer is None:
+             layer = self.caspar_feed_layer
+         assert self.cued_item, "Unable to abort. No item is cued."
+-        query = f"LOAD {self.caspar_channel}-{layer} {self.cued_fname}"
++        query = f"LOAD {self.caspar_channel}-{layer} {quoted(self.cued_fname or '')}"
+         if self.cued_item.mark_in():
+             seek = int(self.cued_item.mark_in() * self.channel_fps)
+             query += f" SEEK {seek}"
 diff --git a/services/play/casparcg/caspar_data.py b/services/play/casparcg/caspar_data.py
 index 49f4dd7..3a9060b 100644
 --- a/services/play/casparcg/caspar_data.py
