@@ -10,11 +10,12 @@ Windows 10 y 11 de TVPLAYOUT-PROPY.
 | --- | --- |
 | **Nebula** (la web en <http://localhost:4455>) | Biblioteca de vídeos, parrilla y controles de emisión. |
 | **Servicios de Nebula** | `watch` descubre los archivos nuevos, `meta` los analiza, `conv` hace las copias ligeras y `play` manda la emisión. Se ven en **System → Services**. |
-| **CasparCG Server** | Es el que genera el vídeo y el audio de verdad. Nebula le envía las órdenes. **Se instala aparte.** |
+| **CasparCG Server** | Es el que genera el vídeo y el audio de verdad. Nebula le envía las órdenes. **Va incluido y se arranca con Nebula.** |
 | **OBS o vMix** | Reciben la señal de CasparCG (NDI o UDP) para verla o retransmitirla. |
 
-Sin CasparCG abierto no hay señal. Si en `logs\worker.log` ves
-`Unable to connect amcp://127.0.0.1:5250`, Nebula está funcionando pero CasparCG no.
+Nebula abre y vigila CasparCG por ti. Si en su ventana «Motor de emisión (CasparCG)»
+aparece en rojo, o en `logs\worker.log` ves `Unable to connect amcp`, mira
+`logs\casparcg.log` (el motor) y `logs\nebula.log` (el lanzador).
 
 ## 2. Instalar y abrir por primera vez
 
@@ -25,26 +26,23 @@ Sin CasparCG abierto no hay señal. Si en `logs\worker.log` ves
 3. **Cambia la contraseña** en tu perfil. La de fábrica es pública: no dejes el
    acceso así, y menos aún si marcaste «Permitir el acceso desde otros equipos».
 
-## 3. Instalar CasparCG
+## 3. CasparCG ya va incluido
 
-1. Descarga el `.zip` de **CasparCG Server 2.5** para Windows desde
-   <https://github.com/CasparCG/server/releases>, descomprímelo (por ejemplo en
-   `C:\CasparCG`) y sustituye su `casparcg.config` por el archivo
-[`windows/casparcg.config`](casparcg.config) de este repositorio.
-2. Si tus datos no están en `C:\Nebula`, cambia en ese archivo la línea
-   `<media-path>` para que apunte a
-   `C:/Nebula/storages/nebula_01/media.dir/` (con tus ruta).
-3. Para la salida NDI (vMix y OBS con DistroAV) instala el runtime:
-   `winget install NDI.NDIRuntime`.
-4. Abre `casparcg.exe` y déjalo abierto.
-5. En Nebula, entra en **System → Services**, busca el servicio **play** y pulsa
-   **Start**. Activa también su inicio automático.
-6. En **System → Services** deberían quedar cinco servicios en marcha:
-   `broker`, `watch`, `meta`, `conv` y `play`.
+El instalador de Nebula trae **CasparCG Server 2.5.1**. No tienes que descargarlo,
+instalarlo ni copiar archivos de configuración: la ventana de Nebula lo arranca al
+abrirse, lo vigila y lo para al cerrarse. El servicio **play** también arranca solo.
 
-El canal está configurado a **25 fps**. Si tu país usa 29,97, cambia `fps=25.0` en
-`settings\channels.py` y `<video-mode>` en `casparcg.config` (por ejemplo a
-`1080p2997`), y reinicia Nebula y CasparCG.
+- En la ventana de Nebula debe aparecer **Motor de emisión (CasparCG) · Funcionando**.
+- Nebula escribe la configuración de CasparCG en
+  `C:\Nebula\casparcg\casparcg.config` (dentro de la carpeta de datos), con las rutas
+  correctas. La plantilla está en `windows\casparcg.config` del repositorio.
+- Para la salida **NDI** (vMix, OBS con DistroAV) hace falta NDI Runtime:
+  `winget install NDI.NDIRuntime`. Si no está, Nebula deja sólo la salida UDP.
+- CasparCG necesita una tarjeta gráfica con OpenGL 4.5 y drivers actualizados.
+- No abras otro `casparcg.exe` por tu cuenta: el puerto 5250 es del que arranca
+  Nebula. Si otro programa lo ocupa, la ventana de Nebula lo avisará.
+
+El canal está configurado a **25 fps**.
 
 ## 4. Añadir películas y comerciales
 
@@ -114,8 +112,8 @@ hace falta dejar la pestaña del navegador abierta: basta con la ventana de Nebu
 
 ## 6. Arrancar la emisión
 
-1. Comprueba que **CasparCG está abierto** y que el servicio **play** está en
-   marcha (System → Services).
+1. Con Nebula abierto, CasparCG y el servicio **play** arrancan solos (ventana:
+   **Motor de emisión (CasparCG) · Funcionando**).
 2. Entra en **Rundown** y activa los botones **Edit** y **Control**.
 3. Elige el día de hoy. Localiza el bloque cuya hora ya empezó (o el siguiente).
 4. Haz doble clic en su primer elemento para prepararlo (queda *cued*) y pulsa
@@ -127,9 +125,9 @@ hace falta dejar la pestaña del navegador abierta: basta con la ventana de Nebu
 Puedes hacer *Take* unos minutos antes de la hora de inicio para que empiece ya, o
 prepararlo y hacer *Take* justo a la hora.
 
-Después de reiniciar el PC hay que repetir este apartado: volver a abrir CasparCG y
-hacer *Take* sobre el bloque que toque. Esta versión no reanuda la emisión por sí
-sola tras un reinicio.
+Después de reiniciar el PC, abre Nebula otra vez: CasparCG y `play` arrancan solos.
+Sólo hay que hacer *Take* sobre el bloque que toque; la emisión no se reanuda por
+sí sola tras un reinicio.
 
 ## 7. Ver la señal en OBS o vMix
 
@@ -139,8 +137,9 @@ sola tras un reinicio.
 | OBS, por NDI | Con [DistroAV](https://github.com/DistroAV/DistroAV): fuente NDI → `EQUIPO (Nebula)`. |
 | OBS, sin complementos | Fuente multimedia, desactiva «Archivo local» y pon `udp://127.0.0.1:9710`. |
 
-Prueba la señal antes de dejarla sola, y recuerda que NDI puede llegar con audio
-ligeramente desfasado si el equipo va justo de CPU/GPU.
+La salida NDI sólo se activa si el runtime de NDI está instalado; sin él queda la
+salida UDP. Prueba la señal antes de dejarla sola, y recuerda que NDI puede llegar
+con audio ligeramente desfasado si el equipo va justo de CPU/GPU.
 
 ## 8. Si algo va mal
 
@@ -149,7 +148,7 @@ ligeramente desfasado si el equipo va justo de CPU/GPU.
 | «No hay películas listas para emitir…» | Espera a que el análisis las ponga **Online**, o elige otra carpeta. Mira `logs\worker.log`. |
 | «No hay comerciales listos…» | Igual, con los comerciales; o pon 0 comerciales por película. |
 | «Ya hay N eventos programados…» | Activa **Sustituir lo ya programado en ese rango** o cambia la fecha. |
-| No sale imagen / no hay señal | ¿Está `casparcg.exe` abierto? ¿Está iniciado el servicio `play`? Mira `logs\worker.log`: `Unable to connect amcp` significa que CasparCG no responde. |
+| No sale imagen / no hay señal | Mira «Motor de emisión (CasparCG)» en la ventana de Nebula y `logs\casparcg.log`. Si en `logs\worker.log` dice `Unable to connect amcp`, el motor no escucha en el puerto 5250: puede faltar una tarjeta con OpenGL 4.5 o que otro `casparcg.exe` ocupe el puerto. |
 | El canal se quedó repitiendo la última película | Se acabó la parrilla: vuelve a pulsar **Parrilla 24/7** (o activa el piloto automático). |
 | Se queda sin programa después de días | ¿Existe `.nx\autoschedule\1.json`? ¿Nebula estuvo abierta? El piloto revisa la parrilla cada minuto. |
 | Va lento al analizar miles de películas | Tener los medios en red es lento. Copia a un disco local o deja que termine. |

@@ -32,9 +32,10 @@ SERVICES = [
     ServiceSettings(id=2, type="watch", name="watch", host=HOST, settings=WATCH),
     ServiceSettings(id=3, type="meta", name="meta", host=HOST, loop_delay=2),
     ServiceSettings(id=4, type="conv", name="conv", host=HOST),
-    # Controla CasparCG (channels.py). Cuando lo tengas instalado, inícialo en
-    # System → Services, en la web, o pon autostart=True para que arranque solo.
+    # Controla el CasparCG que va incluido con Nebula: arranca solo.
+    # («CasparCG integrado» es la marca que usa el lanzador para actualizar
+    # las instalaciones anteriores una sola vez.)
     ServiceSettings(
-        id=5, type="play", name="play", host=HOST, settings=PLAY, autostart=False
+        id=5, type="play", name="play", host=HOST, settings=PLAY, autostart=True
     ),
 ]

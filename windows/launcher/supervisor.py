@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -22,6 +23,7 @@ from dataclasses import asdict, dataclass, field, fields
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 WINDOWS = sys.platform == "win32"
 if WINDOWS:
@@ -29,6 +31,7 @@ if WINDOWS:
 
 APP_DIR = Path(__file__).resolve().parent.parent
 LOCALHOST = "127.0.0.1"
+CASPAR_AMCP_PORT = 5250
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if WINDOWS else 0
 
 STOPPED, STARTING, RUNNING, FAILED = "stopped", "starting", "running", "failed"
@@ -256,7 +259,7 @@ class Child:
 
 
 class Nebula:
-    COMPONENTS = ("postgres", "redis", "server", "worker")
+    COMPONENTS = ("postgres", "redis", "caspar", "server", "worker")
 
     def __init__(self, data_dir: Path) -> None:
         self.data_dir = data_dir
@@ -347,14 +350,30 @@ class Nebula:
         if self._stopping.is_set():
             raise StartError("El arranque se ha cancelado")
 
+    @staticmethod
+    def caspar_enabled() -> bool:
+        """Las pruebas del instalador pueden desactivar el motor de emisión."""
+        value = os.environ.get("NEBULA_CASPAR_DISABLED", "").strip().lower()
+        return value not in ("1", "true", "yes", "on")
+
     def _start_all(self) -> None:
         self._prepare_files()
-        steps = (
+        steps = [
             ("postgres", "Iniciando la base de datos…", self._start_postgres),
             ("redis", "Iniciando Redis…", self._start_redis),
+        ]
+        if self.caspar_enabled():
+            steps.append(
+                (
+                    "caspar",
+                    "Iniciando el motor de emisión (CasparCG)…",
+                    self._start_caspar,
+                )
+            )
+        steps += [
             ("server", "Aplicando la configuración…", self._start_server),
             ("worker", "Iniciando el procesamiento de medios…", self._start_worker),
-        )
+        ]
         for name, message, step in steps:
             self._check_stop()
             self.status[name] = STARTING
@@ -366,7 +385,7 @@ class Nebula:
 
     def _stop_all(self) -> None:
         with self._lock:
-            for name in ("worker", "server"):
+            for name in ("worker", "server", "caspar"):
                 if child := self._children.pop(name, None):
                     child.stop()
                     self.status[name] = STOPPED
@@ -434,11 +453,40 @@ class Nebula:
             for name in ("settings", "plugins"):
                 if not (self.data_dir / name).exists():
                     shutil.copytree(APP_DIR / "defaults" / name, self.data_dir / name)
+            self._migrate_play_autostart()
             self.config = Config.load(self.config_path)
         except OSError as e:
             raise StartError(
                 f"No se puede escribir en la carpeta de datos {self.data_dir}: {e}"
             ) from e
+
+    def _migrate_play_autostart(self) -> None:
+        """Con CasparCG integrado, el servicio play tiene que arrancar solo.
+
+        Las instalaciones nuevas ya traen autostart=True en sus ajustes.
+        Las anteriores guardan su propia copia de services.py; a esa copia se
+        le activa una vez (la marca «CasparCG integrado» evita repetirlo).
+        """
+        path = self.data_dir / "settings" / "services.py"
+        try:
+            text = path.read_text("utf-8")
+        except OSError:
+            return
+        if "CasparCG integrado" in text:
+            return
+        updated = re.sub(
+            r'(type\s*=\s*"play"[^)]*?autostart\s*=\s*)False',
+            r"\1True",
+            text,
+            count=1,
+        )
+        if updated == text:
+            return
+        updated = updated.rstrip("\n") + (
+            "\n\n# CasparCG integrado: el servicio play arranca con Nebula.\n"
+        )
+        path.write_text(updated, "utf-8")
+        self.log("nebula").info("Activado el arranque automático del servicio play")
 
     def _env(self, *python_path: Path) -> dict[str, str]:
         config = self.config
@@ -618,8 +666,88 @@ class Nebula:
                 pass
         child.stop()
 
-    # Server and worker
+    # CasparCG (motor de emisión)
 
+    def _ndi_runtime_available(self) -> bool:
+        """¿Está instalado el runtime de NDI? Sin él no se pide salida NDI."""
+        candidates = [
+            value
+            for name, value in os.environ.items()
+            if name.upper().startswith("NDI_RUNTIME_DIR") and value
+        ]
+        for variable in ("ProgramFiles", "ProgramFiles(x86)"):
+            base = os.environ.get(variable)
+            if base:
+                candidates.append(str(Path(base) / "NDI"))
+        for candidate in candidates:
+            path = Path(candidate)
+            if path.is_dir() and any(path.rglob("Processing.NDI.Lib.x64.dll")):
+                return True
+        return False
+
+    def _write_caspar_config(self) -> Path:
+        """Escribe la configuración de CasparCG con las rutas de estos datos."""
+        template = (APP_DIR / "casparcg" / "casparcg.config.template").read_text(
+            "utf-8"
+        )
+        base = self.data_dir / "casparcg"
+        paths = {
+            "media_path": self.media_dir,
+            "log_path": self.logs_dir / "casparcg",
+            "data_path": base / "data",
+            "template_path": base / "template",
+        }
+        for path in paths.values():
+            path.mkdir(parents=True, exist_ok=True)
+        values = {
+            key: xml_escape(path.as_posix().rstrip("/") + "/")
+            for key, path in paths.items()
+        }
+        if self._ndi_runtime_available():
+            values["ndi_consumer"] = (
+                "                <!-- vMix, y OBS con DistroAV (NDI Runtime instalado) -->\n"
+                "                <ndi>\n"
+                "                    <name>Nebula</name>\n"
+                "                </ndi>"
+            )
+        else:
+            values["ndi_consumer"] = ""
+        config = base / "casparcg.config"
+        config.write_text(template.format(**values), "utf-8")
+        return config
+
+    def _caspar_answers(self) -> bool:
+        try:
+            with socket.create_connection(
+                (LOCALHOST, CASPAR_AMCP_PORT), timeout=2
+            ) as connection:
+                connection.sendall(b"VERSION\r\n")
+                return bool(connection.recv(1024))
+        except OSError:
+            return False
+
+    def _start_caspar(self) -> None:
+        if not (APP_DIR / "casparcg" / "casparcg.exe").exists():
+            raise StartError(
+                "No se encuentra CasparCG en la instalación. Vuelve a instalar Nebula."
+            )
+        if not port_is_free(CASPAR_AMCP_PORT):
+            raise StartError(
+                f"El puerto {CASPAR_AMCP_PORT} del motor de emisión ya está ocupado. "
+                "Cierra el casparcg.exe que esté abierto y vuelve a iniciar Nebula."
+            )
+        config = self._write_caspar_config()
+        child = Child(
+            [self.program("casparcg", "casparcg"), str(config)],
+            cwd=self.data_dir / "casparcg",
+            env=self._env(),
+            log=self.log("casparcg"),
+        )
+        self._children["caspar"] = child
+        child.start()
+        self._wait_for(child, self._caspar_answers, "El motor de emisión CasparCG", 120)
+
+    # Server and worker
     def _server_env(self) -> dict[str, str]:
         return self._env(APP_DIR / "server", APP_DIR / "server-libs") | {
             "NEBULA_LOG_LEVEL": "INFO",

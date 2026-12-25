@@ -10,6 +10,10 @@ $Python = "$App\python\python.exe"
 $Launcher = "$App\launcher\nebula_launcher.py"
 $Smoke = "$PSScriptRoot\smoke.py"
 
+# El ejecutor de las pruebas no tiene GPU: el launcher no arranca el CasparCG
+# verdadero (smoke.py también lo pone en el entorno de su subproceso).
+$env:NEBULA_CASPAR_DISABLED = "1"
+
 function Step([string] $Text) { Write-Output "##### $Text" }
 
 function Install([string[]] $Options) {

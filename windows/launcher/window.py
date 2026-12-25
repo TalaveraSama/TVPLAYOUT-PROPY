@@ -22,6 +22,7 @@ from supervisor import (
 TITLES = {
     "postgres": "Base de datos (PostgreSQL)",
     "redis": "Mensajería (Redis)",
+    "caspar": "Motor de emisión (CasparCG)",
     "server": "Servidor web",
     "worker": "Procesamiento de medios",
 }

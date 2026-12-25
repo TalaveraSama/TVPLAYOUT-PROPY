@@ -25,7 +25,13 @@ WINDOWS = sys.platform == "win32"
 APP, DATA = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 PYTHON = sys.argv[3] if len(sys.argv) > 3 else str(APP / "python" / "python.exe")
 LAUNCHER = str(APP / "launcher" / "nebula_launcher.py")
-ENV = os.environ | {"NEBULA_DATA_DIR": str(DATA), "PYTHONUTF8": "1"}
+# Las máquinas de CI no tienen GPU: se prueba con el CasparCG falso de abajo.
+# El motor CasparCG de verdad se prueba en un equipo con tarjeta gráfica.
+ENV = os.environ | {
+    "NEBULA_DATA_DIR": str(DATA),
+    "PYTHONUTF8": "1",
+    "NEBULA_CASPAR_DISABLED": "1",
+}
 MEDIA = DATA / "storages" / "nebula_01" / "media.dir"
 URL = "http://127.0.0.1:4455"
 
@@ -197,8 +203,9 @@ def main() -> None:
     assert status == 200 and "javascript" in content_type, (script, content_type)
     assert login("wrong") == 401
     assert login() == 200
-    wait("services", lambda: list(services().values()).count(1) == 4)
-    assert services()["play"] == 0, services()
+    # play arranca solo: el CasparCG integrado es quien da la señal.
+    wait("services", lambda: list(services().values()).count(1) == 5)
+    assert services()["play"] == 1, services()
 
     step("watch folder, metadata, proxy and thumbnail")
     source = DATA.parent / "smoke-source.mp4"
@@ -229,8 +236,11 @@ def main() -> None:
     for path in ("/metrics", "/api/v2/users"):
         assert request(path)[0] == 200, (path, request(path))
 
-    step("playout with a fake CasparCG, started after the service")
-    api("/api/services", {"start": 5, "auto": 5})
+    # El CasparCG real va incluido en el instalador. En esta prueba se
+    # desactiva con NEBULA_CASPAR_DISABLED=1 (las máquinas de CI no tienen GPU)
+    # y se usa uno falso que habla AMCP. El motor real se prueba en una máquina
+    # con tarjeta gráfica.
+    step("playout with a fake CasparCG; the real CasparCG is disabled for the test")
     wait("play service", lambda: services()["play"] == 1 and port_open(42101))
     caspar = FakeCaspar()
     wait("connection to CasparCG", lambda: caspar.connected)
