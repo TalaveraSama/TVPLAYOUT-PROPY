@@ -1,7 +1,10 @@
 import DateNav from '@containers/DateNav';
+import { useDialog } from '@features/Dialogs';
+import { DateTime } from 'luxon';
 import React, { useState, useMemo } from 'react';
 
 import ApplySchedulingTemplate from './ApplySchedulingTemplate';
+import type { AutoScheduleOptions } from './AutoScheduleDialog';
 import { createTitle } from './utils';
 
 import { Navbar, Button, Spacer } from '@/components';
@@ -27,6 +30,7 @@ interface SchedulerNavProps {
   deleteUnaired: () => void;
   loading: boolean;
   setLoading: (loading: boolean) => void;
+  onAutoSchedule: (options: AutoScheduleOptions) => void;
 }
 
 const SchedulerNav: React.FC<SchedulerNavProps> = ({
@@ -35,8 +39,10 @@ const SchedulerNav: React.FC<SchedulerNavProps> = ({
   deleteUnaired,
   loading,
   setLoading,
+  onAutoSchedule,
 }) => {
   const { setPageTitle, currentChannelId } = useNebula();
+  const showDialog = useDialog();
   const [date, setDate] = useState<Date>();
 
   const channelConfig = useMemo(() => {
@@ -65,6 +71,17 @@ const SchedulerNav: React.FC<SchedulerNavProps> = ({
     setDate(weekStart);
   };
 
+  const openAutoSchedule = () => {
+    const defaultDate = date
+      ? DateTime.fromJSDate(date).toFormat('yyyy-MM-dd')
+      : DateTime.local().toFormat('yyyy-MM-dd');
+    showDialog('autoSchedule', 'Parrilla 24/7', { defaultDate })
+      .then((options) => {
+        onAutoSchedule(options);
+      })
+      .catch(() => undefined);
+  };
+
   return (
     <Navbar>
       <DateNav onChange={onDateChange} skipBy={7} />
@@ -78,6 +95,12 @@ const SchedulerNav: React.FC<SchedulerNavProps> = ({
           data={icon.data}
         />
       ))}
+      <Button
+        icon="auto_awesome"
+        label="Parrilla 24/7"
+        onClick={openAutoSchedule}
+        disabled={loading}
+      />
       <ApplySchedulingTemplate
         loadEvents={loadEvents}
         date={date}

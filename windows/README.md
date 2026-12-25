@@ -32,6 +32,23 @@ Hay dos formas:
   verlos en el navegador.
 - Crea el asset en la web y súbelo con **Upload media**.
 
+Crear la parrilla 24/7
+-----------------------
+
+Con películas en `movies` y comerciales en `commercials`:
+
+1. Entra en **Scheduler** y pulsa **Parrilla 24/7**.
+2. Elige los días, la carpeta de películas, la de comerciales y cuántos
+   comerciales van después de cada película.
+3. Marca **Mantener la parrilla siempre programada** para que Nebula añada más
+   bloques solo antes de que se acabe lo programado.
+4. Pulsa **Generar parrilla**. Cada bloque es una película seguida de sus
+   comerciales y el siguiente empieza cuando acaba el anterior.
+
+Después, en **Rundown**, haz doble clic en el primer elemento del bloque que toque
+y pulsa **Take**; la lista sigue sola. La guía paso a paso (CasparCG, comerciales,
+piloto automático, problemas frecuentes) está en [GUIA-24-7.md](GUIA-24-7.md).
+
 Emitir con CasparCG
 -------------------
 

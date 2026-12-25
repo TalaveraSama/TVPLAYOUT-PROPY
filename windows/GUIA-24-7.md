@@ -1,0 +1,167 @@
+# Tu canal 24/7: películas y comerciales
+
+Esta guía explica, de principio a fin, cómo dejar Nebula programando solo un canal
+con películas y comerciales, y cómo empezar a emitir. Está escrita para la versión de
+Windows 10 y 11 de TVPLAYOUT-PROPY.
+
+## 1. Qué hace cada pieza
+
+| Pieza | Para qué sirve |
+| --- | --- |
+| **Nebula** (la web en <http://localhost:4455>) | Biblioteca de vídeos, parrilla y controles de emisión. |
+| **Servicios de Nebula** | `watch` descubre los archivos nuevos, `meta` los analiza, `conv` hace las copias ligeras y `play` manda la emisión. Se ven en **System → Services**. |
+| **CasparCG Server** | Es el que genera el vídeo y el audio de verdad. Nebula le envía las órdenes. **Se instala aparte.** |
+| **OBS o vMix** | Reciben la señal de CasparCG (NDI o UDP) para verla o retransmitirla. |
+
+Sin CasparCG abierto no hay señal. Si en `logs\worker.log` ves
+`Unable to connect amcp://127.0.0.1:5250`, Nebula está funcionando pero CasparCG no.
+
+## 2. Instalar y abrir por primera vez
+
+1. Instala la última release (`Nebula-…-Setup.exe`) y elige una carpeta de datos con
+   espacio. En esta guía damos por hecho que es `C:\Nebula` (el botón
+   **Datos y registros** de la ventana de Nebula la abre).
+2. Arranca Nebula y entra en <http://localhost:4455> con `admin` / `nebula`.
+3. **Cambia la contraseña** en tu perfil. La de fábrica es pública: no dejes el
+   acceso así, y menos aún si marcaste «Permitir el acceso desde otros equipos».
+
+## 3. Instalar CasparCG
+
+1. Descarga el `.zip` de **CasparCG Server 2.5** para Windows desde
+   <https://github.com/CasparCG/server/releases>, descomprímelo (por ejemplo en
+   `C:\CasparCG`) y sustituye su `casparcg.config` por el archivo
+[`windows/casparcg.config`](casparcg.config) de este repositorio.
+2. Si tus datos no están en `C:\Nebula`, cambia en ese archivo la línea
+   `<media-path>` para que apunte a
+   `C:/Nebula/storages/nebula_01/media.dir/` (con tus ruta).
+3. Para la salida NDI (vMix y OBS con DistroAV) instala el runtime:
+   `winget install NDI.NDIRuntime`.
+4. Abre `casparcg.exe` y déjalo abierto.
+5. En Nebula, entra en **System → Services**, busca el servicio **play** y pulsa
+   **Start**. Activa también su inicio automático.
+6. En **System → Services** deberían quedar cinco servicios en marcha:
+   `broker`, `watch`, `meta`, `conv` y `play`.
+
+El canal está configurado a **25 fps**. Si tu país usa 29,97, cambia `fps=25.0` en
+`settings\channels.py` y `<video-mode>` en `casparcg.config` (por ejemplo a
+`1080p2997`), y reinicia Nebula y CasparCG.
+
+## 4. Añadir películas y comerciales
+
+El botón **Carpeta de medios** de la ventana de Nebula abre
+`C:\Nebula\storages\nebula_01\media.dir`. Dentro:
+
+- `movies\` → películas.
+- `commercials\` → comerciales / publicidad.
+
+Copia ahí los archivos (MP4, MKV…). El servicio `watch` los descubre y `meta` los
+analiza; cuando terminan, el vídeo queda **Online** y ya se puede programar. Si
+acabas de copiar una película de varios GB, espera un poco antes de programarla.
+
+Notas para bibliotecas grandes:
+
+- Solo entran en la **Parrilla 24/7** los vídeos que ya están **Online**. Los que
+  siguen analizándose no se usan.
+- Un disco local es mucho más rápido y fiable que una carpeta de red. Si tus
+  películas están en otra máquina, configura un almacenamiento `samba` como se
+  explica en el [README](README.md#configurar). No pongas dentro de `media.dir`
+  accesos directos simbólicos a recursos de red: si la red falla, el análisis se
+  atasca.
+- Puedes ver el estado de los servicios y sus mensajes en `C:\Nebula\logs`
+  (`worker.log` es el más útil para `watch`, `meta` y `play`).
+
+## 5. Crear la parrilla 24/7 en un clic
+
+1. En la barra superior entra en **Scheduler** (Programación).
+2. Pulsa el botón nuevo **Parrilla 24/7**.
+3. En el diálogo elige:
+
+   | Campo | Qué significa |
+   | --- | --- |
+   | **Empezar desde** | Día en el que empieza la parrilla. |
+   | **Días a programar** | Cuántos días se cubren de una vez (1 a 31). |
+   | **Películas** | Carpeta de la que salen las películas (normalmente *Movie*). |
+   | **Comerciales** | Carpeta de comerciales (normalmente *Commercial*) o «Sin comerciales». |
+   | **Comerciales por película** | Cuántos comerciales van detrás de cada película. |
+   | **Barajar el orden** | Mezcla las películas. Si lo apagas, siguen el orden de la biblioteca. |
+   | **Sustituir lo ya programado en ese rango** | Borra los eventos que hubiera en esas fechas antes de generar. |
+   | **Mantener la parrilla siempre programada** | Piloto automático: ver más abajo. |
+
+4. Pulsa **Generar parrilla** y espera. Verás un aviso del tipo
+   «Parrilla creada: 14 bloques (… elementos)».
+
+Cada bloque es **una película seguida de sus comerciales**, y el siguiente bloque
+empieza exactamente cuando acaba el anterior. La parrilla usa las películas y
+comerciales **Online** de esas carpetas, rotándolos (si hay pocos, repite).
+
+La hora de inicio es la del comienzo del día del canal, `06:00` de fábrica
+(`day_start` en `settings\channels.py`). Si eliges una fecha en la que esa hora ya
+pasó, la parrilla empieza en el minuto siguiente. Si ya hay eventos programados en
+el rango recibirás un aviso: activa **Sustituir lo ya programado en ese rango** y
+vuelve a intentarlo.
+
+### El piloto automático
+
+Con **Mantener la parrilla siempre programada** activado, Nebula guarda la receta en
+`C:\Nebula\storages\nebula_01\.nx\autoschedule\1.json` y, mientras el servidor
+falte menos de los «Días a programar» elegidos, añade bloques nuevos él solo. No
+hace falta dejar la pestaña del navegador abierta: basta con la ventana de Nebula.
+
+- Para **desactivarlo**, genera otra vez la parrilla con esa casilla apagada, o
+  borra el archivo `.nx\autoschedule\1.json`.
+- Si lo desactivas, cuando acabe lo programado el reproductor repetirá el último
+  bloque hasta que vuelvas a programar.
+
+## 6. Arrancar la emisión
+
+1. Comprueba que **CasparCG está abierto** y que el servicio **play** está en
+   marcha (System → Services).
+2. Entra en **Rundown** y activa los botones **Edit** y **Control**.
+3. Elige el día de hoy. Localiza el bloque cuya hora ya empezó (o el siguiente).
+4. Haz doble clic en su primer elemento para prepararlo (queda *cued*) y pulsa
+   **Take**. Ese primer elemento sale al aire.
+5. Ya está: la lista avanza sola. Tras la película salen sus comerciales, después el
+   siguiente bloque, etc. En la zona de **Control** ves la hora, lo que está al aire
+   y lo siguiente.
+
+Puedes hacer *Take* unos minutos antes de la hora de inicio para que empiece ya, o
+prepararlo y hacer *Take* justo a la hora.
+
+Después de reiniciar el PC hay que repetir este apartado: volver a abrir CasparCG y
+hacer *Take* sobre el bloque que toque. Esta versión no reanuda la emisión por sí
+sola tras un reinicio.
+
+## 7. Ver la señal en OBS o vMix
+
+| Programa | Cómo recibirla |
+| --- | --- |
+| vMix | Add Input → NDI → `EQUIPO (Nebula)`. |
+| OBS, por NDI | Con [DistroAV](https://github.com/DistroAV/DistroAV): fuente NDI → `EQUIPO (Nebula)`. |
+| OBS, sin complementos | Fuente multimedia, desactiva «Archivo local» y pon `udp://127.0.0.1:9710`. |
+
+Prueba la señal antes de dejarla sola, y recuerda que NDI puede llegar con audio
+ligeramente desfasado si el equipo va justo de CPU/GPU.
+
+## 8. Si algo va mal
+
+| Síntoma | Qué mirar |
+| --- | --- |
+| «No hay películas listas para emitir…» | Espera a que el análisis las ponga **Online**, o elige otra carpeta. Mira `logs\worker.log`. |
+| «No hay comerciales listos…» | Igual, con los comerciales; o pon 0 comerciales por película. |
+| «Ya hay N eventos programados…» | Activa **Sustituir lo ya programado en ese rango** o cambia la fecha. |
+| No sale imagen / no hay señal | ¿Está `casparcg.exe` abierto? ¿Está iniciado el servicio `play`? Mira `logs\worker.log`: `Unable to connect amcp` significa que CasparCG no responde. |
+| El canal se quedó repitiendo la última película | Se acabó la parrilla: vuelve a pulsar **Parrilla 24/7** (o activa el piloto automático). |
+| Se queda sin programa después de días | ¿Existe `.nx\autoschedule\1.json`? ¿Nebula estuvo abierta? El piloto revisa la parrilla cada minuto. |
+| Va lento al analizar miles de películas | Tener los medios en red es lento. Copia a un disco local o deja que termine. |
+
+## 9. Seguridad, copias y actualización
+
+- Nebula no tiene cifrado: la conexión web es HTTP. Si activas «Permitir el acceso
+  desde otros equipos de la red», hazlo solo en una red de confianza y nunca abras
+  el puerto 4455 a Internet.
+- **Copia de seguridad:** cierra Nebula y copia la carpeta de datos entera. Así
+  guardas también la parrilla, la base de datos y `.nx\autoschedule`.
+- **Actualizar:** instala el Setup nuevo encima. No toca tus datos ni tu parrilla.
+- Para conservar películas y comerciales no los borres desde Explorer mientras
+  Nebula los usa.
+- Manual completo de la instalación Windows: [README](README.md).
