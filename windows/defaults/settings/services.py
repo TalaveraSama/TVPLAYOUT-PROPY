@@ -11,8 +11,13 @@ HOST = socket.gethostname()
 
 # Un archivo que se copia en una de estas carpetas aparece solo en Nebula.
 # Son relativas a storages/nebula_01; id_folder es el tipo de contenido.
+# watch: commercials first
+# El servicio watch recorre estas carpetas en orden. Los comerciales van
+# primero: suelen estar en local y no tienen que esperar a una biblioteca de
+# películas que puede estar en red y tardar mucho.
 WATCH = """
 <service>
+    <folder id_storage="1" id_folder="9" path="media.dir/commercials" recursive="1"/>
     <folder id_storage="1" id_folder="1" path="media.dir/movies" recursive="1"/>
     <folder id_storage="1" id_folder="2" path="media.dir/episodes" recursive="1"/>
     <folder id_storage="1" id_folder="3" path="media.dir/stories" recursive="1"/>
@@ -21,7 +26,6 @@ WATCH = """
     <folder id_storage="1" id_folder="6" path="media.dir/trailers" recursive="1"/>
     <folder id_storage="1" id_folder="7" path="media.dir/jingles" recursive="1"/>
     <folder id_storage="1" id_folder="8" path="media.dir/graphics" recursive="1"/>
-    <folder id_storage="1" id_folder="9" path="media.dir/commercials" recursive="1"/>
 </service>
 """
 

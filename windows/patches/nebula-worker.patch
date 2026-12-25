@@ -206,6 +206,36 @@ index 5ba3862..1d994ec 100644
              except OSError as e:
                  raise ConversionError("Unable to move output file") from e
  
+diff --git a/services/meta/__init__.py b/services/meta/__init__.py
+index 458a7ed..585b40d 100644
+--- a/services/meta/__init__.py
++++ b/services/meta/__init__.py
+@@ -71,8 +71,12 @@ class Service(BaseService):
+         )
+ 
+         self.sweep_interval = int(self.settings.attrib.get("sweep_interval", 30))
+-        self.last_sweep = 0.0
+-        self.last_pass = 0.0
++        # Give recently watched files a fast pass before the first full sweep.
++        # On a slow network storage a sweep can take many minutes, and during
++        # that time its loop would not notice anything new.
++        now = time.time()
++        self.last_sweep = now
++        self.last_pass = now
+         self.unmounted: set[int] = set()
+ 
+         if self.settings.findall("cond"):
+@@ -119,6 +123,10 @@ class Service(BaseService):
+             query += " AND (status = ANY(%s) OR mtime >= %s)"
+             args += [HOT_STATUSES, int(self.last_pass) - MTIME_MARGIN]
+ 
++        # New and reset files don't wait for the whole sweep.
++        query += " ORDER BY (status = ANY(%s)) DESC, id"
++        args.append(HOT_STATUSES)
++
+         db = DB()
+         db.query(query, args)
+         rows = db.fetchall()
 diff --git a/services/play/casparcg/caspar_controller.py b/services/play/casparcg/caspar_controller.py
 index c9768bd..29ee31c 100644
 --- a/services/play/casparcg/caspar_controller.py
