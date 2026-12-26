@@ -10,6 +10,7 @@ from nebula.helpers.auto_schedule import (
     create_events_for_plan,
     delete_state,
     load_ready_assets,
+    load_series_assets,
     save_state,
 )
 from nebula.helpers.auto_schedule_planner import build_schedule, order_assets
@@ -21,18 +22,19 @@ from ._models import AutoScheduleRequest, AutoScheduleResponse
 
 
 class AutoSchedule(APIRequest):
-    """Fill a date range with a 24/7 schedule of movies and commercials.
+    """Fill a date range with a 24/7 schedule of movies (or series) and ads.
 
-    Every block is one movie followed by N commercials. Blocks are back to
-    back, so the playout advances from one to the next automatically. Set
-    ``auto_extend`` to keep the schedule topped up around the clock.
+    Every block is one movie/episode followed by N commercials. Blocks are
+    back to back, so the playout advances from one to the next automatically.
+    In ``series`` mode the episodes are ordered by serie/season/episode.
+    Set ``auto_extend`` to keep the schedule topped up around the clock.
     """
 
     name = "auto-schedule"
     title = "Auto-schedule 24/7"
     category = "Scheduling"
 
-    async def handle(  # noqa: C901, PLR0912
+    async def handle(  # noqa: C901, PLR0912, PLR0915
         self,
         request: AutoScheduleRequest,
         user: CurrentUser,
@@ -52,13 +54,23 @@ class AutoSchedule(APIRequest):
                 f"Folder {request.movies_folder} does not exist"
             )
 
-        movies = await load_ready_assets(request.movies_folder)
-        if not movies:
-            raise nebula.BadRequestException(
-                "No hay películas listas para emitir en la carpeta "
-                f"«{movies_folder.name}». Espera a que terminen de analizarse "
-                "(estado Online) o elige otra carpeta."
-            )
+        if request.mode == "series":
+            movies = await load_series_assets(request.movies_folder)
+            if not movies:
+                raise nebula.BadRequestException(
+                    "No hay episodios listos para emitir en la carpeta "
+                    f"«{movies_folder.name}». Los episodios tienen que estar "
+                    "Online y tener el campo «Serie» "
+                    "(y Season/Episode para ordenarlos)."
+                )
+        else:
+            movies = await load_ready_assets(request.movies_folder)
+            if not movies:
+                raise nebula.BadRequestException(
+                    "No hay películas listas para emitir en la carpeta "
+                    f"«{movies_folder.name}». Espera a que terminen de analizarse "
+                    "(estado Online) o elige otra carpeta."
+                )
 
         commercials = []
         if request.commercials_per_movie:
@@ -105,8 +117,14 @@ class AutoSchedule(APIRequest):
             )
 
         seed = secrets.randbelow(2**31)
-        movie_order = order_assets(movies, shuffle=request.shuffle, seed=seed)
-        ad_order = order_assets(commercials, shuffle=request.shuffle, seed=seed + 1)
+        # En modo series el orden lo pone la consulta: serie, temporada y episodio.
+        shuffle = request.shuffle and request.mode == "movies"
+        movie_order = (
+            movies
+            if request.mode == "series"
+            else order_assets(movies, shuffle=shuffle, seed=seed)
+        )
+        ad_order = order_assets(commercials, shuffle=shuffle, seed=seed + 1)
         plan = build_schedule(
             movie_order,
             ad_order,
@@ -135,6 +153,7 @@ class AutoSchedule(APIRequest):
             save_state(
                 {
                     "id_channel": channel.id,
+                    "mode": request.mode,
                     "movies_folder": request.movies_folder,
                     "commercials_folder": (
                         request.commercials_folder
@@ -143,7 +162,7 @@ class AutoSchedule(APIRequest):
                     ),
                     "commercials_per_movie": request.commercials_per_movie,
                     "days": request.days,
-                    "shuffle": request.shuffle,
+                    "shuffle": shuffle,
                     "seed": seed,
                     "movie_cursor": plan.movie_cursor,
                     "ad_cursor": plan.ad_cursor,
@@ -163,4 +182,5 @@ class AutoSchedule(APIRequest):
             commercials_available=len(commercials),
             truncated=plan.truncated,
             auto_extend=request.auto_extend,
+            mode=request.mode,
         )

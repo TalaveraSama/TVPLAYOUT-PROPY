@@ -331,6 +331,7 @@ const Scheduler: React.FC<SchedulerProps> = ({ draggedObjects }) => {
     try {
       const response = await nebula.request('auto-schedule', {
         id_channel: currentChannelId,
+        mode: options.mode,
         date: options.date,
         days: options.days,
         movies_folder: options.moviesFolder,

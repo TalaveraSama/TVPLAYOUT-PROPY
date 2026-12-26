@@ -121,6 +121,40 @@ async def load_ready_assets(folder_id: int) -> list[ScheduledAsset]:
     ]
 
 
+async def load_series_assets(folder_id: int) -> list[ScheduledAsset]:
+    """Episodios Online con el campo «Serie», ordenados para emitir en orden."""
+    rows = await nebula.db.fetch(
+        """
+        SELECT id,
+               CAST(meta->>'title' AS text) AS title,
+               CAST(meta->>'duration' AS double precision) AS duration
+        FROM assets
+        WHERE id_folder = $1
+          AND status = $2
+          AND media_type = $3
+          AND CAST(meta->>'duration' AS double precision) > 0
+          AND NULLIF(BTRIM(meta->>'serie'), '') IS NOT NULL
+        ORDER BY meta->>'serie',
+                 CASE WHEN meta->>'serie/season' ~ '^[0-9]+$'
+                      THEN (meta->>'serie/season')::integer END NULLS LAST,
+                 CASE WHEN meta->>'serie/episode' ~ '^[0-9]+$'
+                      THEN (meta->>'serie/episode')::integer END NULLS LAST,
+                 id
+        """,
+        folder_id,
+        ObjectStatus.ONLINE.value,
+        MediaType.FILE.value,
+    )
+    return [
+        ScheduledAsset(
+            id=int(row["id"]),
+            title=str(row["title"] or f"Asset {row['id']}"),
+            duration=float(row["duration"]),
+        )
+        for row in rows
+    ]
+
+
 async def create_events_for_plan(
     channel: PlayoutChannelSettings, plan: SchedulePlan
 ) -> list[int]:
@@ -188,12 +222,22 @@ async def top_up_channel(  # noqa: PLR0911
     if start >= horizon:
         return 0
 
-    movies = await load_ready_assets(int(state["movies_folder"]))
-    if not movies:
-        nebula.log.warning(
-            f"Auto-schedule: no online movies in folder {state['movies_folder']}"
-        )
-        return 0
+    series = state.get("mode", "movies") == "series"
+    if series:
+        movies = await load_series_assets(int(state["movies_folder"]))
+        if not movies:
+            nebula.log.warning(
+                "Auto-schedule: no online series episodes with the Serie field "
+                f"in folder {state['movies_folder']}"
+            )
+            return 0
+    else:
+        movies = await load_ready_assets(int(state["movies_folder"]))
+        if not movies:
+            nebula.log.warning(
+                f"Auto-schedule: no online movies in folder {state['movies_folder']}"
+            )
+            return 0
 
     per_movie = int(state.get("commercials_per_movie", 0) or 0)
     commercials: list[ScheduledAsset] = []
@@ -210,8 +254,8 @@ async def top_up_channel(  # noqa: PLR0911
             return 0
 
     seed = int(state.get("seed", 0))
-    shuffle = bool(state.get("shuffle", True))
-    movie_order = order_assets(movies, shuffle=shuffle, seed=seed)
+    shuffle = bool(state.get("shuffle", True)) and not series
+    movie_order = movies if series else order_assets(movies, shuffle=shuffle, seed=seed)
     ad_order = order_assets(commercials, shuffle=shuffle, seed=seed + 1)
     plan = build_schedule(
         movie_order,
