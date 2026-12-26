@@ -167,6 +167,26 @@ La salida NDI sólo se activa si el runtime de NDI está instalado; sin él qued
 salida UDP. Prueba la señal antes de dejarla sola, y recuerda que NDI puede llegar
 con audio ligeramente desfasado si el equipo va justo de CPU/GPU.
 
+### Título al aire (EPG) en OBS
+
+El instalador incluye `overlays\epg_poller.py`. Este ayudante lee cada segundo el
+estado del servicio `play` y guarda el título actual en
+`<carpeta de datos>\overlays\ahora.txt`.
+
+Si al instalar marcaste **Iniciar Nebula al entrar en Windows**, el acceso directo
+**Nebula EPG** lo arranca solo. Si no, ejecuta manualmente:
+`"<carpeta de Nebula>\python\pythonw.exe" "<carpeta de Nebula>\overlays\epg_poller.py"`.
+
+Para mostrarlo en OBS:
+
+1. En la escena de la señal (p. ej. **NEBULA 24/7**), pulsa **+** en Fuentes y elige
+   **Texto (GDI+)**. Ponle de nombre **EPG · AHORA**.
+2. Marca **Leer de archivo** y elige `<carpeta de datos>\overlays\ahora.txt`.
+3. Usa una fuente como Segoe UI negrita, tamaño 40, blanco con contorno negro, y
+   mueve el texto a una esquina.
+4. Listo: al cambiar lo que está al aire, el archivo cambia y OBS actualiza el texto
+   solo. Muestra `AHORA · título`; cuando no hay nada al aire queda vacío o `AHORA · —`.
+
 ## 8. Si algo va mal
 
 | Síntoma | Qué mirar |

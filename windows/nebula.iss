@@ -51,6 +51,7 @@ Type: filesandordirs; Name: "{app}\worker-libs"
 Type: filesandordirs; Name: "{app}\frontend"
 Type: filesandordirs; Name: "{app}\launcher"
 Type: filesandordirs; Name: "{app}\defaults"
+Type: filesandordirs; Name: "{app}\overlays"
 Type: filesandordirs; Name: "{app}\licenses"
 
 [Files]
@@ -63,6 +64,7 @@ Name: "{code:GetDataDir}"; Flags: uninsneveruninstall
 Name: "{autoprograms}\Nebula"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher\nebula_launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\nebula.ico"; AppUserModelID: "Nebula.Windows"
 Name: "{autodesktop}\Nebula"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher\nebula_launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\nebula.ico"; AppUserModelID: "Nebula.Windows"; Tasks: desktopicon
 Name: "{autostartup}\Nebula"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher\nebula_launcher.py"" --background"; WorkingDir: "{app}"; IconFilename: "{app}\nebula.ico"; Tasks: autostart
+Name: "{autostartup}\Nebula EPG"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\overlays\epg_poller.py"""; WorkingDir: "{app}\overlays"; Tasks: autostart
 
 [Run]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Nebula"""; Flags: runhidden
@@ -86,6 +88,7 @@ Type: filesandordirs; Name: "{app}\worker-libs"
 Type: filesandordirs; Name: "{app}\frontend"
 Type: filesandordirs; Name: "{app}\launcher"
 Type: filesandordirs; Name: "{app}\defaults"
+Type: filesandordirs; Name: "{app}\overlays"
 Type: filesandordirs; Name: "{app}\licenses"
 Type: files; Name: "{app}\data-dir.txt"
 Type: dirifempty; Name: "{app}"
