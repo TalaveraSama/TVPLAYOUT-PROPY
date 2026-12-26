@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { useParams, NavLink } from 'react-router';
 import { toast } from 'react-toastify';
 
+import CasparCG from './CasparCG';
 import Services from './Services';
 import Storages from './Storages';
 import Users from './Users';
@@ -54,6 +55,7 @@ const SystemNav = () => {
       <NavLink to="/system/services">Services</NavLink>
       <NavLink to="/system/storages">Storages</NavLink>
       <NavLink to="/system/users">Users</NavLink>
+      <NavLink to="/system/casparcg">CasparCG</NavLink>
       <Spacer />
       {nebula.user?.is_admin && (
         <>
@@ -76,6 +78,8 @@ const SystemPage = () => {
         return <Storages />;
       case 'users':
         return <Users />;
+      case 'casparcg':
+        return <CasparCG />;
       default:
         return <div>Select a view from the navigation.</div>;
     }

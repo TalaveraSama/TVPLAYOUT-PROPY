@@ -44,6 +44,11 @@ class NebulaConfigModel(ConfigModel):
         description="Path to the directory with settings applied by the setup",
     )
 
+    data_dir: str | None = Field(
+        None,
+        description="Root data directory when running under the Windows launcher",
+    )
+
     mount_dir: str = Field(
         "/mnt",
         description="Directory storages without an explicit local path are in, "
