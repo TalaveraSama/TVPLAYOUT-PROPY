@@ -15,6 +15,7 @@ Nebula 6.2.0 para **Windows 10 y 11 (64 bits)**, en un instalador y sin Docker. 
 
 ### Cambios
 
+- **Series en Parrilla 24/7**: nuevo modo **Qué programar → Series**. Toma los episodios Online que tienen el campo `serie` y los ordena por serie, temporada y episodio (`serie/season`, `serie/episode`); arma bloques de episodio + comerciales y el piloto automático también los continúa.
 - **Carga de películas en red**: un `LOADBG` de una película de la carpeta de red tarda ~3 minutos en contestar. La consulta AMCP espera hasta 600 s (antes 2 s) y la API de playout también; así el primer clic de cue no da error de tiempo agotado.
 - **Comerciales primero**: con una biblioteca de películas en red lenta, `watch` podía tardar minutos en llegar a la carpeta local de comerciales y `meta` barría todos los assets antes de atender los recién detectados. Ahora `watch` recorre `commercials` primero y `meta` atiende primero los archivos nuevos; el barrido inicial espera unos segundos.
 - **CasparCG integrado**: se instala con Nebula y arranca solo (la ventana muestra «Motor de emisión (CasparCG)»). Nebula genera su configuración con las rutas de la carpeta de datos; la salida NDI se activa si está instalado el runtime de NDI.: genera días de programación con películas seguidas de sus comerciales, con opción de barajar, sustituir lo programado y mantener la parrilla siempre programada.

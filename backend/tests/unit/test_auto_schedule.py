@@ -120,6 +120,19 @@ def test_state_file_roundtrip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     assert list_states() == []
 
 
+def test_series_request_mode() -> None:
+    request = AutoScheduleRequest(id_channel=1, mode="series")
+    assert request.mode == "series"
+
+
+def test_preordered_series_episodes_stay_in_series_order() -> None:
+    # En modo series la API pasa los episodios ya ordenados; el planificador
+    # debe respetar ese orden y no reordenarlos por id.
+    episodes = [asset(50, 100), asset(10, 100), asset(30, 100)]
+    plan = build_schedule(episodes, [], start=0, end=300)
+    assert [event.asset_ids[0] for event in plan.events] == [50, 10, 30]
+
+
 @pytest.mark.asyncio
 async def test_auto_schedule_needs_scheduler_edit_rights() -> None:
     request = AutoScheduleRequest(id_channel=1, date="2026-11-02", movies_folder=1)

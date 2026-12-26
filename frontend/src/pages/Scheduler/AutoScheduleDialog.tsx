@@ -14,6 +14,7 @@ import { useMemo, useState } from 'react';
 import nebula from '@/nebula';
 
 export interface AutoScheduleOptions {
+  mode: 'movies' | 'series';
   date: string; // YYYY-MM-DD
   days: number;
   moviesFolder: number;
@@ -83,6 +84,7 @@ const AutoScheduleDialog = ({
     [folders]
   );
 
+  const [mode, setMode] = useState<'movies' | 'series'>('movies');
   const [dateValue, setDateValue] = useState(() =>
     DateTime.fromISO(defaultDate).toSeconds()
   );
@@ -118,13 +120,14 @@ const AutoScheduleDialog = ({
   const onConfirm = () => {
     if (!canConfirm || moviesFolder === null || days === null) return;
     handleConfirm({
+      mode,
       date: DateTime.fromSeconds(dateValue).toFormat('yyyy-MM-dd'),
       days,
       moviesFolder,
       commercialsFolder,
       commercialsPerMovie: adsPerMovie,
       replace,
-      shuffle,
+      shuffle: mode === 'movies' ? shuffle : false,
       autoExtend,
     });
   };
@@ -156,10 +159,36 @@ const AutoScheduleDialog = ({
     >
       <Form>
         <p style={{ marginTop: 0, opacity: 0.85 }}>
-          Rellena la programación con bloques de <strong>una película</strong> y sus
-          <strong> comerciales</strong>, uno detrás de otro. La parrilla empieza a la
-          hora de inicio del día del canal (si la fecha ya pasó, empieza ahora).
+          {mode === 'movies' ? (
+            <>
+              Rellena la programación con bloques de <strong>una película</strong> y sus{' '}
+              <strong>comerciales</strong>, uno detrás de otro. La parrilla empieza a la
+              hora de inicio del día del canal (si la fecha ya pasó, empieza ahora).
+            </>
+          ) : (
+            <>
+              Rellena la programación con bloques de <strong>un episodio</strong> y sus{' '}
+              <strong>comerciales</strong>. Se usan los episodios que tengan el campo{' '}
+              <strong>Serie</strong> (y Season/Episode para ordenarlos), en orden de
+              serie, temporada y episodio.
+            </>
+          )}
         </p>
+        <FormRow
+          title="Qué programar"
+          tooltip="Películas: se barajan. Series: episodios en orden de Serie → temporada → episodio."
+        >
+          <Select
+            options={[
+              { value: 'movies', title: 'Películas' },
+              { value: 'series', title: 'Series' },
+            ]}
+            value={mode}
+            onChange={(value) => {
+              setMode(value === 'series' ? 'series' : 'movies');
+            }}
+          />
+        </FormRow>
         <FormRow title="Empezar desde">
           <InputDatetime
             mode="date"
@@ -176,8 +205,12 @@ const AutoScheduleDialog = ({
           <InputInteger value={days} min={1} max={31} onChange={setDays} />
         </FormRow>
         <FormRow
-          title="Películas"
-          tooltip="Carpeta con películas ya analizadas (estado Online)."
+          title={mode === 'series' ? 'Episodios' : 'Películas'}
+          tooltip={
+            mode === 'series'
+              ? 'Carpeta con episodios Online que tengan el campo Serie. Si tienen Season y Episode, se ordenan por temporada y episodio.'
+              : 'Carpeta con películas ya analizadas (estado Online).'
+          }
         >
           <Select
             options={folderOptions}
@@ -206,8 +239,16 @@ const AutoScheduleDialog = ({
         </FormRow>
         {hasCommercials && (
           <FormRow
-            title="Comerciales por película"
-            tooltip="Cuántos comerciales van después de cada película."
+            title={
+              mode === 'series'
+                ? 'Comerciales por episodio'
+                : 'Comerciales por película'
+            }
+            tooltip={
+              mode === 'series'
+                ? 'Cuántos comerciales van después de cada episodio.'
+                : 'Cuántos comerciales van después de cada película.'
+            }
           >
             <InputInteger
               value={commercialsPerMovie}
@@ -217,12 +258,14 @@ const AutoScheduleDialog = ({
             />
           </FormRow>
         )}
-        <FormRow
-          title="Barajar el orden"
-          tooltip="Mezcla las películas; si lo apagas, siguen el orden de la biblioteca."
-        >
-          <InputSwitch value={shuffle} onChange={setShuffle} />
-        </FormRow>
+        {mode === 'movies' && (
+          <FormRow
+            title="Barajar el orden"
+            tooltip="Mezcla las películas; si lo apagas, siguen el orden de la biblioteca."
+          >
+            <InputSwitch value={shuffle} onChange={setShuffle} />
+          </FormRow>
+        )}
         <FormRow
           title="Sustituir lo ya programado en ese rango"
           tooltip="Sin esto, si hay eventos en el rango no se toca nada."

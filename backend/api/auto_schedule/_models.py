@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -19,6 +19,15 @@ class AutoScheduleRequest(APIModel):
         int,
         Field(ge=1, le=31, title="Days to cover"),
     ] = 7
+    mode: Annotated[
+        Literal["movies", "series"],
+        Field(
+            description=(
+                "movies: películas al azar; series: episodios por "
+                "serie/temporada/episodio"
+            ),
+        ),
+    ] = "movies"
     movies_folder: Annotated[int, Field(ge=1, title="Movies folder")] = 1
     commercials_folder: Annotated[int | None, Field(ge=1)] = None
     commercials_per_movie: Annotated[int, Field(ge=0, le=30)] = 0
@@ -43,3 +52,4 @@ class AutoScheduleResponse(APIModel):
     commercials_available: int
     truncated: bool
     auto_extend: bool
+    mode: str = "movies"

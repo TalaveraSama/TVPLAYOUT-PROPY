@@ -82,7 +82,8 @@ Notas para bibliotecas grandes:
    | --- | --- |
    | **Empezar desde** | Día en el que empieza la parrilla. |
    | **Días a programar** | Cuántos días se cubren de una vez (1 a 31). |
-   | **Películas** | Carpeta de la que salen las películas (normalmente *Movie*). |
+   | **Qué programar** | **Películas** (se barajan) o **Series** (episodios en orden). |
+   | **Películas / Episodios** | Carpeta de la que salen las películas o los episodios. |
    | **Comerciales** | Carpeta de comerciales (normalmente *Commercial*) o «Sin comerciales». |
    | **Comerciales por película** | Cuántos comerciales van detrás de cada película. |
    | **Barajar el orden** | Mezcla las películas. Si lo apagas, siguen el orden de la biblioteca. |
@@ -113,6 +114,27 @@ hace falta dejar la pestaña del navegador abierta: basta con la ventana de Nebu
   borra el archivo `.nx\autoschedule\1.json`.
 - Si lo desactivas, cuando acabe lo programado el reproductor repetirá el último
   bloque hasta que vuelvas a programar.
+
+### Programar series (con comerciales)
+
+En el mismo diálogo, en **Qué programar** elige **Series**:
+
+- Elige en **Episodios** una carpeta con episodios **Online**.
+- Solo entran los que tengan relleno el campo **Serie** de sus metadatos. Si además
+  tienen **Season** y **Episode**, se ordenan por serie, temporada y episodio (no se
+  barajan).
+- Elige la carpeta de **Comerciales** y «Comerciales por episodio»: cada bloque es
+  **un episodio + sus comerciales**, igual que con las películas.
+- Al acabar la lista de episodios empieza otra vez por el principio. **Mantener la
+  parrilla siempre programada** funciona igual que con las películas.
+
+Para asignar los datos de serie: abre cada episodio en la web y rellena en sus
+metadatos **Serie** (el mismo valor para todos los de la serie), **Season** (temporada)
+y **Episode** (episodio).
+
+También existe el planificador clásico: en **Scheduler**, mantén **Ctrl** mientras
+arrastras un episodio al calendario para abrir **Schedule series** y programar los
+episodios por frecuencia. Ese crea un evento por episodio **sin comerciales**.
 
 ## 6. Arrancar la emisión
 
