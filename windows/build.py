@@ -262,7 +262,7 @@ def add_license(name: str, path: Path) -> None:
 
 def add_own_files(version: str) -> None:
     ignore = shutil.ignore_patterns("__pycache__")
-    for name in ("launcher", "defaults"):
+    for name in ("launcher", "defaults", "overlays"):
         shutil.copytree(WINDOWS_DIR / name, APP / name, ignore=ignore)
     shutil.copy2(
         WINDOWS_DIR / "casparcg.config",
