@@ -1,4 +1,4 @@
-"""Escribe el título que está al aire para la fuente de texto del EPG en OBS.
+r"""Escribe el título que está al aire para la fuente de texto del EPG en OBS.
 
 Escucha la API interna del servicio play (puerto 42101), saca current_title
 y lo guarda en <data>\overlays\ahora.txt. En OBS se usa una fuente
@@ -19,7 +19,7 @@ STAT_URL = "http://127.0.0.1:42101/stat"
 def data_dir() -> Path:
     app = Path(__file__).resolve().parent.parent
     try:
-        return Path((app / "data-dir.txt").read_text("utf-8").strip())
+        return Path((app / "data-dir.txt").read_text("utf-8-sig").strip())
     except OSError:
         return Path(os.environ.get("NEBULA_DATA_DIR", r"C:\Nebula"))
 
