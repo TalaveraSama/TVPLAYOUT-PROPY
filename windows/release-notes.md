@@ -15,6 +15,7 @@ Nebula 6.2.0 para **Windows 10 y 11 (64 bits)**, en un instalador y sin Docker. 
 
 ### Cambios
 
+- **Audio UDP (Canal Central)**: se cambió el filtro `pan=stereo|c0=c0|c1=c1`, que descartaba el canal central de las pistas 5.1 y dejaba la salida casi muda, por `-ac 2` (mezcla estéreo automática de FFmpeg). Se sigue forzando AAC 192k estéreo.
 - **Series en Parrilla 24/7**: nuevo modo **Qué programar → Series**. Toma los episodios Online que tienen el campo `serie` y los ordena por serie, temporada y episodio (`serie/season`, `serie/episode`); arma bloques de episodio + comerciales y el piloto automático también los continúa.
 - **Carga de películas en red**: un `LOADBG` de una película de la carpeta de red tarda ~3 minutos en contestar. La consulta AMCP espera hasta 600 s (antes 2 s) y la API de playout también; así el primer clic de cue no da error de tiempo agotado.
 - **Comerciales primero**: con una biblioteca de películas en red lenta, `watch` podía tardar minutos en llegar a la carpeta local de comerciales y `meta` barría todos los assets antes de atender los recién detectados. Ahora `watch` recorre `commercials` primero y `meta` atiende primero los archivos nuevos; el barrido inicial espera unos segundos.
