@@ -32,6 +32,34 @@ if WINDOWS:
 APP_DIR = Path(__file__).resolve().parent.parent
 LOCALHOST = "127.0.0.1"
 CASPAR_AMCP_PORT = 5250
+CASPAR_DEFAULT_SETTINGS: dict[str, Any] = {
+    "video_mode": "1080p2500",
+    "ndi_enabled": True,
+    "ndi_name": "Nebula",
+    "ndi_allow_fields": False,
+    "udp_enabled": True,
+    "udp_path": "udp://127.0.0.1:9710?pkt_size=1316",
+    "video_codec": "libx264",
+    "video_preset": "veryfast",
+    "video_tune": "zerolatency",
+    "video_bitrate": "8000k",
+    "video_gop": 25,
+    "pixel_format": "yuv420p",
+    "audio_codec": "aac",
+    "audio_bitrate": "192k",
+    "audio_stereo_downmix": True,
+    "ffmpeg_args_override": "",
+    "screen_enabled": False,
+    "screen_windowed": True,
+    "screen_always_on_top": False,
+    "screen_borderless": False,
+    "screen_stretch": "fill",
+    "screen_device": 1,
+    "amcp_port": CASPAR_AMCP_PORT,
+    "osc_address": "127.0.0.1",
+    "osc_port": 5253,
+    "lock_clear_phrase": "secret",
+}
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if WINDOWS else 0
 
 STOPPED, STARTING, RUNNING, FAILED = "stopped", "starting", "running", "failed"
@@ -109,7 +137,7 @@ class Config:
     session_secret: str = field(default_factory=lambda: secrets.token_hex(32))
 
     @classmethod
-    def load(cls, path: Path) -> "Config":
+    def load(cls, path: Path) -> Config:
         data: dict[str, Any] = {}
         if path.exists():
             try:
@@ -214,7 +242,7 @@ class Child:
         self.started_at = time.monotonic()
         threading.Thread(target=self._copy_log, args=(self.proc,), daemon=True).start()
 
-    def _copy_log(self, proc: "subprocess.Popen[bytes]") -> None:
+    def _copy_log(self, proc: subprocess.Popen[bytes]) -> None:
         assert proc.stdout
         for line in proc.stdout:
             self.log.info("%s", line.decode("utf-8", "replace").rstrip())
@@ -269,6 +297,7 @@ class Nebula:
         self.status = dict.fromkeys(self.COMPONENTS, STOPPED)
         self.message = ""
         self.error = ""
+        self.caspar_error = ""
         self.ready = False
         self.stopped = threading.Event()  # everything has ended
         self.on_show: Callable[[], None] | None = None
@@ -721,11 +750,66 @@ class Nebula:
                 return True
         return False
 
-    def _write_caspar_config(self) -> Path:
-        """Escribe la configuración de CasparCG con las rutas de estos datos."""
-        template = (APP_DIR / "casparcg" / "casparcg.config.template").read_text(
-            "utf-8"
+    def _load_caspar_settings(self) -> dict[str, Any]:
+        """Carga casparcg/settings.json si existe; si no, usa los valores base."""
+        settings = dict(CASPAR_DEFAULT_SETTINGS)
+        path = self.data_dir / "casparcg" / "settings.json"
+        if not path.exists():
+            return settings
+        try:
+            raw = json.loads(path.read_text("utf-8-sig"))
+        except (OSError, ValueError):
+            self.log("nebula").warning("No se pudo leer %s; usando valores base", path)
+            return settings
+        if not isinstance(raw, dict):
+            return settings
+        for key in CASPAR_DEFAULT_SETTINGS:
+            if key in raw and raw[key] is not None:
+                settings[key] = raw[key]
+        return settings
+
+    @staticmethod
+    def _build_ffmpeg_args(settings: dict[str, Any]) -> str:
+        override = str(settings.get("ffmpeg_args_override") or "").strip()
+        if override:
+            return override
+        parts = [
+            "-format mpegts",
+            f"-codec:v {settings['video_codec']}",
+        ]
+        preset = str(settings.get("video_preset") or "").strip()
+        if preset and preset != "none":
+            parts.append(f"-preset:v {preset}")
+        tune = str(settings.get("video_tune") or "").strip()
+        if tune and tune != "none":
+            parts.append(f"-tune:v {tune}")
+        parts.extend(
+            [
+                f"-b:v {settings['video_bitrate']}",
+                f"-g:v {Nebula._safe_int(settings.get('video_gop'), 25, 1, 600)}",
+                f"-filter:v format={settings['pixel_format']}",
+                f"-codec:a {settings['audio_codec']}",
+                f"-b:a {settings['audio_bitrate']}",
+            ]
         )
+        if settings.get("audio_stereo_downmix"):
+            parts.append("-filter:a aformat=channel_layouts=stereo")
+        return " ".join(parts)
+
+    @staticmethod
+    def _safe_int(value: Any, default: int, minimum: int, maximum: int) -> int:
+        try:
+            parsed = int(value)
+        except (TypeError, ValueError):
+            return default
+        return parsed if minimum <= parsed <= maximum else default
+
+    def _caspar_amcp_port(self) -> int:
+        raw = self._load_caspar_settings().get("amcp_port")
+        return self._safe_int(raw, CASPAR_AMCP_PORT, 1024, 65535)
+
+    def _write_caspar_config(self) -> Path:
+        """Escribe la configuración de CasparCG desde settings.json y rutas."""
         base = self.data_dir / "casparcg"
         paths = {
             "media_path": self.media_dir,
@@ -739,23 +823,109 @@ class Nebula:
             key: xml_escape(path.as_posix().rstrip("/") + "/")
             for key, path in paths.items()
         }
-        if self._ndi_runtime_available():
-            values["ndi_consumer"] = (
-                "                <!-- vMix, y OBS con DistroAV (NDI Runtime instalado) -->\n"
-                "                <ndi>\n"
-                "                    <name>Nebula</name>\n"
-                "                </ndi>"
+        settings = self._load_caspar_settings()
+        consumers: list[str] = []
+        if settings.get("ndi_enabled") and self._ndi_runtime_available():
+            allow_fields = "true" if settings.get("ndi_allow_fields") else "false"
+            ndi_name = xml_escape(str(settings.get("ndi_name") or "Nebula"))
+            consumers.extend(
+                [
+                    "                <!-- vMix / OBS DistroAV (NDI Runtime) -->",
+                    "                <ndi>",
+                    f"                    <name>{ndi_name}</name>",
+                    f"                    <allow-fields>{allow_fields}</allow-fields>",
+                    "                </ndi>",
+                ]
             )
-        else:
-            values["ndi_consumer"] = ""
+        udp_path = str(settings.get("udp_path") or "").strip()
+        if settings.get("udp_enabled") and udp_path:
+            ffmpeg_args = self._build_ffmpeg_args(settings)
+            consumers.extend(
+                [
+                    "                <!-- OBS Fuente multimedia: URL UDP -->",
+                    "                <ffmpeg>",
+                    f"                    <path>{xml_escape(udp_path)}</path>",
+                    f"                    <args>{xml_escape(ffmpeg_args)}</args>",
+                    "                </ffmpeg>",
+                ]
+            )
+        if settings.get("screen_enabled"):
+            windowed = "true" if settings.get("screen_windowed") else "false"
+            always_on_top = "true" if settings.get("screen_always_on_top") else "false"
+            borderless = "true" if settings.get("screen_borderless") else "false"
+            stretch = xml_escape(str(settings.get("screen_stretch") or "fill"))
+            device = self._safe_int(settings.get("screen_device"), 1, 1, 16)
+            consumers.extend(
+                [
+                    "                <!-- Vista previa en pantalla -->",
+                    "                <screen>",
+                    f"                    <device>{device}</device>",
+                    f"                    <windowed>{windowed}</windowed>",
+                    f"                    <always-on-top>{always_on_top}</always-on-top>",
+                    f"                    <borderless>{borderless}</borderless>",
+                    f"                    <stretch>{stretch}</stretch>",
+                    "                </screen>",
+                ]
+            )
+        amcp_port = self._caspar_amcp_port()
+        osc_address = xml_escape(str(settings.get("osc_address") or LOCALHOST))
+        osc_port = self._safe_int(settings.get("osc_port"), 5253, 1024, 65535)
+        lock_phrase = xml_escape(str(settings.get("lock_clear_phrase") or "secret"))
+        video_mode = xml_escape(str(settings.get("video_mode") or "1080p2500"))
+        lines = [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            "<!--",
+            "  Generado por Nebula desde casparcg/settings.json.",
+            "  Puedes editar estas propiedades desde el panel: Sistema → CasparCG.",
+            "-->",
+            "<configuration>",
+            "    <paths>",
+            f"        <media-path>{values['media_path']}</media-path>",
+            f'        <log-path disable="false">{values["log_path"]}</log-path>',
+            f"        <data-path>{values['data_path']}</data-path>",
+            f"        <template-path>{values['template_path']}</template-path>",
+            "    </paths>",
+            f"    <lock-clear-phrase>{lock_phrase}</lock-clear-phrase>",
+            "    <channels>",
+            "        <channel>",
+            f"            <video-mode>{video_mode}</video-mode>",
+            "            <consumers>",
+        ]
+        if consumers:
+            lines.append("\n".join(consumers))
+        lines.extend(
+            [
+                "            </consumers>",
+                "        </channel>",
+                "    </channels>",
+                "    <controllers>",
+                "        <tcp>",
+                f"            <port>{amcp_port}</port>",
+                "            <protocol>AMCP</protocol>",
+                "        </tcp>",
+                "    </controllers>",
+                "    <osc>",
+                "        <predefined-clients>",
+                "            <predefined-client>",
+                f"                <address>{osc_address}</address>",
+                f"                <port>{osc_port}</port>",
+                "            </predefined-client>",
+                "        </predefined-clients>",
+                "    </osc>",
+                "</configuration>",
+                "",
+            ]
+        )
         config = base / "casparcg.config"
-        config.write_text(template.format(**values), "utf-8")
+        temp = config.with_suffix(".config.tmp")
+        temp.write_text("\n".join(lines), "utf-8")
+        os.replace(temp, config)
         return config
 
     def _caspar_answers(self) -> bool:
         try:
             with socket.create_connection(
-                (LOCALHOST, CASPAR_AMCP_PORT), timeout=2
+                (LOCALHOST, self._caspar_amcp_port()), timeout=2
             ) as connection:
                 connection.sendall(b"VERSION\r\n")
                 return bool(connection.recv(1024))
@@ -767,9 +937,10 @@ class Nebula:
             raise StartError(
                 "No se encuentra CasparCG en la instalación. Vuelve a instalar Nebula."
             )
-        if not port_is_free(CASPAR_AMCP_PORT):
+        port = self._caspar_amcp_port()
+        if not port_is_free(port):
             raise StartError(
-                f"El puerto {CASPAR_AMCP_PORT} del motor de emisión ya está ocupado. "
+                f"El puerto {port} del motor de emisión ya está ocupado. "
                 "Cierra el casparcg.exe que esté abierto y vuelve a iniciar Nebula."
             )
         config = self._write_caspar_config()
@@ -782,6 +953,33 @@ class Nebula:
         self._children["caspar"] = child
         child.start()
         self._wait_for(child, self._caspar_answers, "El motor de emisión CasparCG", 120)
+        self.caspar_error = ""
+
+    def restart_caspar(self) -> None:
+        """Detiene CasparCG, regenera casparcg.config y lo vuelve a arrancar."""
+        if not self.caspar_enabled():
+            return
+        with self._lock:
+            self.caspar_error = ""
+            if child := self._children.pop("caspar", None):
+                child.stop()
+            self.status["caspar"] = STARTING
+            port = self._caspar_amcp_port()
+            deadline = time.monotonic() + 5
+            while not port_is_free(port) and time.monotonic() < deadline:
+                time.sleep(0.2)
+            try:
+                self._start_caspar()
+                self.status["caspar"] = RUNNING
+                self.log("nebula").info("CasparCG reiniciado con la nueva configuración")
+            except StartError as exc:
+                self.caspar_error = str(exc)
+                self.status["caspar"] = FAILED
+                self.log("nebula").error("No se pudo reiniciar CasparCG: %s", exc)
+            except Exception as exc:
+                self.caspar_error = f"{type(exc).__name__}: {exc}"
+                self.status["caspar"] = FAILED
+                self.log("nebula").exception("Error inesperado al reiniciar CasparCG")
 
     # Server and worker
     def _server_env(self) -> dict[str, str]:
@@ -790,6 +988,7 @@ class Nebula:
             "NEBULA_FRONTEND_DIR": str(APP_DIR / "frontend"),
             "NEBULA_PLUGIN_DIR": str(self.data_dir / "plugins"),
             "NEBULA_PID_FILE": str(self.data_dir / "server.pid"),
+            "NEBULA_DATA_DIR": str(self.data_dir),
             "NEBULA_SESSION_SECRET": self.config.session_secret,
             "NEBULA_SUPERVISED": "true",
         }
@@ -914,6 +1113,7 @@ class Nebula:
             "ready": self.ready,
             "message": self.message,
             "error": self.error,
+            "caspar_error": self.caspar_error,
             "status": self.status,
             "url": self.url,
             "data_dir": str(self.data_dir),
@@ -946,6 +1146,8 @@ class Nebula:
                         self.stop()
                     elif request["command"] == "show" and self.on_show:
                         self.on_show()
+                    elif request["command"] == "restart_caspar":
+                        threading.Thread(target=self.restart_caspar, daemon=True).start()
                     connection.sendall(json.dumps(self.state()).encode() + b"\n")
                 except OSError, ValueError, KeyError, TypeError:
                     continue
