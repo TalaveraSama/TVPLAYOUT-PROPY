@@ -55,6 +55,8 @@ Comprobación rápida de que todo está en marcha:
 
 ## 2. Dar PLAY a una película: paso a paso
 
+### Pregunta: «¿Cómo hago para darle Play y empezar la película?»
+
 > **No existe un botón llamado «Play».** En este playout se usan dos botones, en este orden:
 >
 > **CUE** = preparar la película (cargarla sin emitirla). **TAKE** = sacar al aire lo que está preparado.
