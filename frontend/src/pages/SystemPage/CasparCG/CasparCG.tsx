@@ -952,7 +952,7 @@ const CasparCGPage: React.FC = () => {
               </Form>
             </Card>
 
-            <Card>
+            <Card style={{ gridColumn: '1 / -1' }}>
               <CardHeader>
                 <Icon icon="live_tv" />
                 <h2>Anuncio automático sobreimpreso</h2>
