@@ -71,7 +71,7 @@ const SystemPage = () => {
   const { view } = useParams();
 
   const pageComponent = useMemo(() => {
-    switch (view) {
+    switch (view?.toLowerCase()) {
       case 'services':
         return <Services />;
       case 'storages':

@@ -35,7 +35,10 @@ SERVICES = [
     ServiceSettings(id=1, type="broker", name="broker", host=HOST),
     ServiceSettings(id=2, type="watch", name="watch", host=HOST, settings=WATCH),
     ServiceSettings(id=3, type="meta", name="meta", host=HOST, loop_delay=2),
-    ServiceSettings(id=4, type="conv", name="conv", host=HOST),
+    # Los proxies son solo para el Preview del navegador: no hacen falta para emitir.
+    # No arrancarlo por defecto evita que una biblioteca de miles de vídeos
+    # sature el CPU. Para usarlos, arráncalo desde System y déjalo el tiempo justo.
+    ServiceSettings(id=4, type="conv", name="conv", host=HOST, autostart=False),
     # Controla el CasparCG que va incluido con Nebula: arranca solo.
     # («CasparCG integrado» es la marca que usa el lanzador para actualizar
     # las instalaciones anteriores una sola vez.)

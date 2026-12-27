@@ -200,7 +200,7 @@ En **System → CasparCG**, bloque **Anuncio automático sobreimpreso**, puedes 
 
 | Síntoma | Qué mirar |
 | --- | --- |
-| «No hay películas listas para emitir…» | Espera a que el análisis las ponga **Online**, o elige otra carpeta. Mira `logs\worker.log`. |
+| «No hay películas listas para emitir…» | Espera a que el análisis las ponga **Online**, o elige otra carpeta. Si antes estaban Online, comprueba que el almacenamiento de red siga conectado (una caída las marca Offline). **Los proxies no son necesarios** para crear la parrilla ni para emitir. Mira `logs\worker.log`. |
 | «No hay comerciales listos…» | Mira que los archivos estén **Online** en la web; si los acabas de copiar, espera un poco y reintenta. Comprueba `logs\worker.log`. O pon 0 comerciales por película. |
 | «Ya hay N eventos programados…» | Activa **Sustituir lo ya programado en ese rango** o cambia la fecha. |
 | No sale imagen / no hay señal | Mira «Motor de emisión (CasparCG)» en la ventana de Nebula y `logs\casparcg.log`. Si en `logs\worker.log` dice `Unable to connect amcp`, el motor no escucha en el puerto 5250: puede faltar una tarjeta con OpenGL 4.5 o que otro `casparcg.exe` ocupe el puerto. |

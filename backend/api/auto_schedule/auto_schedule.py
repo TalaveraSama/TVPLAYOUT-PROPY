@@ -61,15 +61,20 @@ class AutoSchedule(APIRequest):
                     "No hay episodios listos para emitir en la carpeta "
                     f"«{movies_folder.name}». Los episodios tienen que estar "
                     "Online y tener el campo «Serie» "
-                    "(y Season/Episode para ordenarlos)."
+                    "(y Season/Episode para ordenarlos). Los proxies no son "
+                    "necesarios para crear la parrilla ni para emitir."
                 )
         else:
             movies = await load_ready_assets(request.movies_folder)
             if not movies:
                 raise nebula.BadRequestException(
                     "No hay películas listas para emitir en la carpeta "
-                    f"«{movies_folder.name}». Espera a que terminen de analizarse "
-                    "(estado Online) o elige otra carpeta."
+                    f"«{movies_folder.name}». Las películas tienen que estar "
+                    "en estado Online. Los proxies NO son necesarios para crear "
+                    "la parrilla ni para emitir. Si antes estaban Online y ahora "
+                    "no, comprueba que la carpeta o el almacenamiento de red esté "
+                    "conectado; espera a que meta las vuelva a marcar Online o "
+                    "elige otra carpeta."
                 )
 
         use_midroll = (
