@@ -149,12 +149,23 @@ begin
   end;
 end;
 
+procedure StopEpgPoller;
+var
+  ResultCode: Integer;
+begin
+  // El poller del EPG usa pythonw.exe y puede bloquear python3.dll al actualizar.
+  Exec('powershell.exe',
+    '-NoProfile -ExecutionPolicy Bypass -EncodedCommand JABwAHIAbwBjAHMAIAA9ACAARwBlAHQALQBDAGkAbQBJAG4AcwB0AGEAbgBjAGUAIABXAGkAbgAzADIAXwBQAHIAbwBjAGUAcwBzACAAfAAgAFcAaABlAHIAZQAtAE8AYgBqAGUAYwB0ACAAewAgACQAXwAuAE4AYQBtAGUAIAAtAG0AYQB0AGMAaAAgACcAXgBwAHkAdABoAG8AbgB3AD8AXAAuAGUAeABlACQAJwAgAC0AYQBuAGQAIAAkAF8ALgBDAG8AbQBtAGEAbgBkAEwAaQBuAGUAIAAtAGwAaQBrAGUAIAAnACoAZQBwAGcAXwBwAG8AbABsAGUAcgAuAHAAeQAqACcAIAB9ADsAIABmAG8AcgBlAGEAYwBoACAAKAAkAHAAIABpAG4AIAAkAHAAcgBvAGMAcwApACAAewAgAFMAdABvAHAALQBQAHIAbwBjAGUAcwBzACAALQBJAGQAIAAkAHAALgBQAHIAbwBjAGUAcwBzAEkAZAAgAC0ARgBvAHIAYwBlACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACAAfQA=',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Python: String;
   ResultCode: Integer;
 begin
   Result := DataDirError;
+  StopEpgPoller;
   Python := ExpandConstant('{app}\python\python.exe');
   if (Result = '') and FileExists(Python) then
     if not Exec(Python, ExpandConstant('"{app}\launcher\nebula_launcher.py" stop'),

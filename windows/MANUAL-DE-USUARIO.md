@@ -1,6 +1,6 @@
 # Manual de usuario — Nebula TV Playout 24/7 (Windows)
 
-**Versión:** 6.2.0-windows.13 · **Web:** <http://localhost:4455> · **Datos por defecto:** <code>C:\Nebula</code>
+**Versión:** 6.2.0-windows.14 · **Web:** <http://localhost:4455> · **Datos por defecto:** <code>C:\Nebula</code>
 
 Este manual es la guía completa para operar un canal 24/7 con Nebula, CasparCG, OBS/vMix y anuncios. Si solo quieres poner una película ahora mismo, ve directamente a la sección 2.
 
@@ -134,6 +134,14 @@ Dentro hay carpetas por tipo: <code>movies</code>, <code>episodes</code>, <code>
 - **Offline**: no se puede usar (archivo movido, borrado o almacenamiento sin conexión).
 - La **vista previa** del navegador usa una copia ligera que prepara **conv** (proxy). Si en el editor dice **No proxy available**, espera a que termine la conversión; mira **JOBS**. El vídeo original puede tardar mucho en prepararse.
 - Las miniaturas también se generan en segundo plano; si faltan, puede ser que la generación esté en cola.
+
+### Proxies y CPU: no son obligatorios para emitir
+
+El **proxy** es solo una copia ligera (H.264, 640×360) que prepara **conv** para el **Preview dentro de Nebula** (ASSETS → abrir un vídeo → Preview). **No se usa para la Parrilla 24/7, ni para Cue/Take, ni para la señal de OBS**: la emisión usa el archivo original y la salida de OBS viene por UDP de CasparCG.
+
+Generar proxies de miles de vídeos puede saturar el CPU. En esta versión **conv no se arranca automáticamente**. Para pausarlo: **SYSTEM → SERVICES**, fila **conv** → apaga **Auto start** y pulsa **Stop** (si queda en *Stopping*, pulsa **Kill**). Para generar un Preview puntual, pulsa **Start** en esa fila y vuelve a pararlo al terminar. Si en **JOBS** hay una cola grande de proxies, no hace falta esperarla para programar ni para emitir.
+
+En este equipo, cuando se activa conv, el proxy está configurado con **h264_nvenc** (GPU NVIDIA RTX 2060) en <code>C:\Nebula\settings\actions\proxy.xml</code>.
 
 ### Series
 
@@ -381,7 +389,7 @@ No pongas la capa del overlay igual a la capa principal (10): daría error y tap
 | No veo el panel CasparCG / dice «Select a view from the navigation» | La URL debe ser en minúsculas: <code>/system/casparcg</code>. Entra por **SYSTEM → CASPARCG**. |
 | Tras reiniciar, no hay señal | CasparCG y play arrancan, pero la emisión no se reanuda sola. **RUNDOWN → Control → doble clic + Take**. |
 | Error **404 LOADBG FAILED** o **File not found** | El archivo no está accesible: el asset está Offline o la carpeta de red está caída. Comprueba la carpeta/almacenamiento, espera a que **meta** lo ponga Online y vuelve a hacer CUE. Si hace falta, lanza el siguiente elemento Online. |
-| «No hay películas listas para emitir…» | Ninguna película de la carpeta está Online. Espera al análisis o elige otra carpeta. Mira el estado en ASSETS y <code>logs\worker.log</code>. |
+| «No hay películas listas para emitir…» | Ninguna película de la carpeta está Online. No es culpa de los proxies: espera al análisis o elige otra carpeta. Si antes estaban Online, revisa que la carpeta/almacenamiento de red siga conectado y espera a que meta las vuelva a marcar Online. Mira el estado en ASSETS y <code>logs\worker.log</code>. |
 | «No hay comerciales listos…» | Ningún anuncio está Online en la carpeta elegida. Espera a que meta los analice o pon 0 comerciales. |
 | «Ya hay N eventos programados…» | Activa **Sustituir lo ya programado en este rango** o cambia la fecha. |
 | El canal repite la última película | Se acabó la parrilla. Vuelve a generar con **Parrilla 24/7** o activa el piloto automático. |
@@ -484,4 +492,4 @@ Los registros están en <code>C:\Nebula\logs</code>. Los más útiles: **worker.
 
 ---
 
-*Manual de usuario de Nebula TV Playout 24/7 — edición 6.2.0-windows.13 · diciembre de 2026.*
+*Manual de usuario de Nebula TV Playout 24/7 — edición 6.2.0-windows.14 · diciembre de 2026.*

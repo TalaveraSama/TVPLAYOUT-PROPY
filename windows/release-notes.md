@@ -15,6 +15,11 @@ Nebula 6.2.0 para **Windows 10 y 11 (64 bits)**, en un instalador y sin Docker. 
 
 ### Cambios
 
+- **Instalador más robusto al actualizar**: antes de instalar detiene solo `epg_poller.py`, que bloqueaba `python3.dll` y podía hacer fallar la actualización/desinstalar la versión en uso. Ahora la actualización se hace correctamente.
+- **Proxies fuera de fábrica**: el servicio `conv` ya no arranca automáticamente en instalaciones nuevas. Los proxies solo son para el Preview del navegador; no se usan para parrilla, Cue/Take ni OBS. Se activan cuando haga falta desde **SYSTEM → SERVICES** (Auto start/Start). El manual incluye los pasos para pausarlos (Stop/Kill) y liberar CPU.
+- **Rutas del panel sin distinguir mayúsculas**: `/SYSTEM/CASPARCG` ya funciona igual que `/system/casparcg`.
+- **Mensaje de parrilla más claro**: si no hay películas Online, avisa de que revisar la carpeta/almacenamiento de red y aclara que los proxies no son necesarios.
+- **Manual actualizado** con la explicación de proxies/CPU y cómo controlar el servicio `conv`.
 - **Manual de usuario completo**: guía de uso de todo el sistema, con pasos exactos para dar PLAY (CUE + Take), parrilla 24/7, Rutina, OBS/EPG, panel CasparCG, anuncios y solución de problemas. En [MANUAL-DE-USUARIO.md](MANUAL-DE-USUARIO.md) y [PDF](MANUAL-DE-USUARIO.pdf).
 - **Cortes comerciales periódicos dentro de películas y series**: en Parrilla 24/7 añade **Corte comercial cada (min)** y **Anuncios por corte** (1 o 2). La película/episodio se parte con `mark_in`/`mark_out`, se emiten los anuncios y después sigue el resto. El piloto automático también los añade.
 - **Anuncio automático sobreimpreso**: bloque nuevo en Sistema → CasparCG para lanzar un anuncio encima de la señal cada N minutos en una capa aparte (de fábrica 20, esquina inferior derecha), con Guardar / Probar ahora / Quitar anuncio y contador del próximo.
