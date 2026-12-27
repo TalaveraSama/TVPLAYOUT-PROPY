@@ -15,6 +15,7 @@ Nebula 6.2.0 para **Windows 10 y 11 (64 bits)**, en un instalador y sin Docker. 
 
 ### Cambios
 
+- **Manual de usuario completo**: guía de uso de todo el sistema, con pasos exactos para dar PLAY (CUE + Take), parrilla 24/7, Rutina, OBS/EPG, panel CasparCG, anuncios y solución de problemas. En [MANUAL-DE-USUARIO.md](MANUAL-DE-USUARIO.md) y [PDF](MANUAL-DE-USUARIO.pdf).
 - **Cortes comerciales periódicos dentro de películas y series**: en Parrilla 24/7 añade **Corte comercial cada (min)** y **Anuncios por corte** (1 o 2). La película/episodio se parte con `mark_in`/`mark_out`, se emiten los anuncios y después sigue el resto. El piloto automático también los añade.
 - **Anuncio automático sobreimpreso**: bloque nuevo en Sistema → CasparCG para lanzar un anuncio encima de la señal cada N minutos en una capa aparte (de fábrica 20, esquina inferior derecha), con Guardar / Probar ahora / Quitar anuncio y contador del próximo.
 - **Panel de CasparCG (Sistema → CasparCG)**: nueva pestaña para editar las propiedades de CasparCG desde la web (`casparcg/settings.json` → `casparcg.config`): modo de vídeo, salida NDI, salida UDP/FFmpeg (códec, preset, tune, bitrate, GOP, formato de píxel, audio, mezcla estéreo real y override avanzado), vista previa en pantalla y puertos AMCP/OSC. Incluye reinicio solo del motor desde el lanzador y **control en vivo del mezclador AMCP** (volumen, opacidad, brillo, contraste, saturación, posición/escala `FILL`, restablecer mezclador y limpiar capa).

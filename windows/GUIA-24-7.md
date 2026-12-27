@@ -4,6 +4,8 @@ Esta guía explica, de principio a fin, cómo dejar Nebula programando solo un c
 con películas y comerciales, y cómo empezar a emitir. Está escrita para la versión de
 Windows 10 y 11 de TVPLAYOUT-PROPY.
 
+> ¿Buscas el **manual completo** (todos los menús, botones Take/CUE, OBS, panel CasparCG, anuncios, problemas)? Léelo en [MANUAL-DE-USUARIO.md](MANUAL-DE-USUARIO.md).
+
 ## 1. Qué hace cada pieza
 
 | Pieza | Para qué sirve |

@@ -6,6 +6,8 @@ el servidor web, [nebula-worker](https://github.com/nebulabroadcast/nebula-worke
 (proceso de medios y control de la emisión), PostgreSQL, Redis, FFmpeg y
 CasparCG Server (el motor de emisión).
 
+> **Manual de usuario completo:** [MANUAL-DE-USUARIO.md](MANUAL-DE-USUARIO.md) · [PDF para imprimir](MANUAL-DE-USUARIO.pdf)
+
 Instalar
 --------
 
