@@ -31,6 +31,27 @@ class AutoScheduleRequest(APIModel):
     movies_folder: Annotated[int, Field(ge=1, title="Movies folder")] = 1
     commercials_folder: Annotated[int | None, Field(ge=1)] = None
     commercials_per_movie: Annotated[int, Field(ge=0, le=30)] = 0
+    midroll_interval_minutes: Annotated[
+        int,
+        Field(
+            ge=0,
+            le=240,
+            description=(
+                "Insert mid-roll commercial breaks every N minutes inside each "
+                "movie or episode (0 disables mid-rolls)."
+            ),
+        ),
+    ] = 0
+    midroll_commercials: Annotated[
+        int,
+        Field(
+            ge=1,
+            le=2,
+            description=(
+                "Number of commercials inserted at each mid-roll break (1 or 2)."
+            ),
+        ),
+    ] = 1
     replace: Annotated[
         bool,
         Field(description="Replace the events already scheduled in the range"),

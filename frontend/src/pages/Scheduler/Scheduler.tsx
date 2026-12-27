@@ -337,6 +337,8 @@ const Scheduler: React.FC<SchedulerProps> = ({ draggedObjects }) => {
         movies_folder: options.moviesFolder,
         commercials_folder: options.commercialsFolder,
         commercials_per_movie: options.commercialsPerMovie,
+        midroll_interval_minutes: options.midrollIntervalMinutes,
+        midroll_commercials: options.midrollCommercials,
         replace: options.replace,
         shuffle: options.shuffle,
         auto_extend: options.autoExtend,

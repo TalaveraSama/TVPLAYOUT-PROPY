@@ -3,6 +3,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from nebula.helpers.casparcg import CasparCGSettings
+from nebula.helpers.casparcg_overlay import OverlayAdSettings
 from server.models import APIModel
 
 
@@ -30,10 +31,25 @@ class MixerPayload(APIModel):
     fill: MixerFillPayload | None = None
 
 
+class CasparCGFolderSummary(APIModel):
+    id: int
+    name: str
+
+
 class CasparCGRequest(APIModel):
-    action: Literal["status", "save", "reset", "restart", "mixer"] = "status"
+    action: Literal[
+        "status",
+        "save",
+        "reset",
+        "restart",
+        "mixer",
+        "overlay_save",
+        "overlay_play_now",
+        "overlay_clear",
+    ] = "status"
     id_channel: Annotated[int | None, Field(ge=1)] = None
     settings: CasparCGSettings | None = None
+    overlay: OverlayAdSettings | None = None
     restart: bool = False
     mixer: MixerPayload | None = None
 
@@ -71,6 +87,9 @@ class CasparCGResponse(APIModel):
     config_path: str | None = None
     config_xml: str = ""
     channels: list[CasparCGChannelSummary] = Field(default_factory=list)
+    folders: list[CasparCGFolderSummary] = Field(default_factory=list)
+    overlay: OverlayAdSettings = Field(default_factory=OverlayAdSettings)
+    overlay_next_in_sec: int | None = None
     can_edit: bool = False
     can_control_mixer: bool = False
     message: str | None = None

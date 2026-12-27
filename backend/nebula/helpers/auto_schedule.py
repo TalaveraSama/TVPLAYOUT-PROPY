@@ -160,11 +160,22 @@ async def create_events_for_plan(
 ) -> list[int]:
     """Create one event (and its rundown) per planned block."""
     for planned in plan.events:
+        if planned.items:
+            event_items: list[dict[str, Any]] = []
+            for item in planned.items:
+                entry: dict[str, Any] = {"id_asset": item.id_asset}
+                if item.mark_in is not None:
+                    entry["mark_in"] = item.mark_in
+                if item.mark_out is not None:
+                    entry["mark_out"] = item.mark_out
+                event_items.append(entry)
+        else:
+            event_items = [{"id_asset": id_asset} for id_asset in planned.asset_ids]
         await create_new_event(
             channel,
             EventData(
                 start=planned.start,
-                items=[{"id_asset": id_asset} for id_asset in planned.asset_ids],
+                items=event_items,
                 meta={"title": planned.title},
             ),
         )
@@ -240,8 +251,11 @@ async def top_up_channel(  # noqa: PLR0911
             return 0
 
     per_movie = int(state.get("commercials_per_movie", 0) or 0)
+    midroll_interval = int(state.get("midroll_interval_minutes", 0) or 0)
+    midroll_ads = int(state.get("midroll_commercials", 1) or 0)
+    needs_ads = per_movie > 0 or (midroll_interval > 0 and midroll_ads > 0)
     commercials: list[ScheduledAsset] = []
-    if per_movie:
+    if needs_ads:
         folder = state.get("commercials_folder")
         if not folder:
             nebula.log.warning("Auto-schedule: no commercials folder configured")
@@ -263,6 +277,8 @@ async def top_up_channel(  # noqa: PLR0911
         start=start,
         end=horizon,
         commercials_per_movie=per_movie,
+        midroll_interval_minutes=midroll_interval,
+        midroll_commercials=midroll_ads,
         movie_cursor=int(state.get("movie_cursor", 0)),
         ad_cursor=int(state.get("ad_cursor", 0)),
     )
