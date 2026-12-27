@@ -72,11 +72,15 @@ class AutoSchedule(APIRequest):
                     "(estado Online) o elige otra carpeta."
                 )
 
+        use_midroll = (
+            request.midroll_interval_minutes > 0 and request.midroll_commercials > 0
+        )
         commercials = []
-        if request.commercials_per_movie:
+        if request.commercials_per_movie or use_midroll:
             if request.commercials_folder is None:
                 raise nebula.BadRequestException(
-                    "Elige una carpeta de comerciales o pon 0 comerciales por película"
+                    "Elige una carpeta de comerciales o desactiva la tanda y el corte "
+                    "comercial"
                 )
             ads_folder = nebula.settings.get_folder(request.commercials_folder)
             if ads_folder is None:
@@ -87,8 +91,8 @@ class AutoSchedule(APIRequest):
             if not commercials:
                 raise nebula.BadRequestException(
                     "No hay comerciales listos para emitir en la carpeta "
-                    f"«{ads_folder.name}». Espera a que estén Online o pon 0 "
-                    "comerciales por película."
+                    f"«{ads_folder.name}». Espera a que estén Online o desactiva "
+                    "los comerciales."
                 )
 
         now = time.time()
@@ -131,6 +135,8 @@ class AutoSchedule(APIRequest):
             start=start,
             end=end,
             commercials_per_movie=request.commercials_per_movie,
+            midroll_interval_minutes=request.midroll_interval_minutes,
+            midroll_commercials=request.midroll_commercials,
         )
 
         deleted = 0
@@ -157,10 +163,12 @@ class AutoSchedule(APIRequest):
                     "movies_folder": request.movies_folder,
                     "commercials_folder": (
                         request.commercials_folder
-                        if request.commercials_per_movie
+                        if (request.commercials_per_movie or use_midroll)
                         else None
                     ),
                     "commercials_per_movie": request.commercials_per_movie,
+                    "midroll_interval_minutes": request.midroll_interval_minutes,
+                    "midroll_commercials": request.midroll_commercials,
                     "days": request.days,
                     "shuffle": shuffle,
                     "seed": seed,

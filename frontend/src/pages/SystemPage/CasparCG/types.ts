@@ -61,6 +61,31 @@ export interface CasparCGChannelInfo {
   layers?: Array<{ layer: string; foreground: string }>;
 }
 
+export interface CasparCGFolderSummary {
+  id: number;
+  name: string;
+}
+
+export interface CasparCGOverlaySettings {
+  enabled: boolean;
+  folder_id: number | null;
+  interval_minutes: number;
+  channel: number;
+  layer: number;
+  only_when_on_air: boolean;
+  opacity: number;
+  volume: number;
+  fill_x: number;
+  fill_y: number;
+  fill_sx: number;
+  fill_sy: number;
+  max_duration_sec: number;
+  shuffle: boolean;
+  cursor: number;
+  last_played_at: number;
+  last_played_title: string;
+}
+
 export interface CasparCGResponse {
   settings: CasparCGSettings;
   defaults: CasparCGSettings;
@@ -84,6 +109,9 @@ export interface CasparCGResponse {
   config_path: string | null;
   config_xml: string;
   channels: CasparCGChannelSummary[];
+  folders: CasparCGFolderSummary[];
+  overlay: CasparCGOverlaySettings;
+  overlay_next_in_sec: number | null;
   can_edit: boolean;
   can_control_mixer: boolean;
   message: string | null;

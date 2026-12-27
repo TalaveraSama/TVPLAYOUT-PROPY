@@ -37,6 +37,7 @@ import {
 import type {
   CasparCGFill,
   CasparCGMixerState,
+  CasparCGOverlaySettings,
   CasparCGResponse,
   CasparCGSettings,
 } from './types';
@@ -95,6 +96,9 @@ const CasparCGPage: React.FC = () => {
   const [selectedChannelId, setSelectedChannelId] = useState<number | null>(null);
   const [mixerLayer, setMixerLayer] = useState<number>(10);
   const [mixerDraft, setMixerDraft] = useState<CasparCGMixerState | null>(null);
+  const [overlayDraft, setOverlayDraft] = useState<CasparCGOverlaySettings | null>(
+    null
+  );
   const [showXml, setShowXml] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastVolumeRef = useRef<number>(1);
@@ -108,6 +112,7 @@ const CasparCGPage: React.FC = () => {
         setDraft(payload.settings);
       }
       setMixerDraft(payload.mixer);
+      setOverlayDraft(payload.overlay);
       if (payload.mixer.volume > 0.01) {
         lastVolumeRef.current = payload.mixer.volume;
       }
@@ -328,6 +333,34 @@ const CasparCGPage: React.FC = () => {
       });
   };
 
+  const updateOverlay = <K extends keyof CasparCGOverlaySettings>(
+    key: K,
+    value: CasparCGOverlaySettings[K]
+  ) => {
+    setOverlayDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
+  };
+
+  const overlayAction = async (
+    action: 'overlay_save' | 'overlay_play_now' | 'overlay_clear'
+  ) => {
+    if (!overlayDraft) return;
+    setBusy(true);
+    try {
+      const response = await nebula.request('casparcg', {
+        action,
+        id_channel: selectedChannelId ?? undefined,
+        overlay: overlayDraft,
+      });
+      const payload = response.data as CasparCGResponse;
+      applyResponse(payload, false);
+      if (payload.message) toast.success(payload.message);
+    } catch (err: unknown) {
+      toast.error(getErrorDetail(err, 'No se pudo aplicar el anuncio automático'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleChannelChange = (value: string | null) => {
     if (!value) return;
     const id = Number(value);
@@ -353,7 +386,7 @@ const CasparCGPage: React.FC = () => {
     );
   }
 
-  if (!data || !draft || !mixerDraft) {
+  if (!data || !draft || !mixerDraft || !overlayDraft) {
     return (
       <Section className="grow">
         <PageBody>
@@ -917,6 +950,232 @@ const CasparCGPage: React.FC = () => {
                   />
                 </FormRow>
               </Form>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <Icon icon="live_tv" />
+                <h2>Anuncio automático sobreimpreso</h2>
+                <Spacer />
+                <Button
+                  label="Guardar"
+                  icon="save"
+                  disabled={busy}
+                  onClick={() => void overlayAction('overlay_save')}
+                />
+                <Button
+                  label="Probar ahora"
+                  icon="play_arrow"
+                  disabled={busy || !data.reachable}
+                  onClick={() => void overlayAction('overlay_play_now')}
+                />
+                <Button
+                  label="Quitar anuncio"
+                  icon="layers_clear"
+                  disabled={busy || !data.reachable}
+                  onClick={() => void overlayAction('overlay_clear')}
+                />
+              </CardHeader>
+              <Notice $tone="info">
+                Cada <strong>{overlayDraft.interval_minutes} min</strong> se pone un
+                anuncio sobre la emisión en la capa{' '}
+                <strong>
+                  {overlayDraft.channel}-{overlayDraft.layer}
+                </strong>
+                . Se quita solo al terminar. «Probar ahora» lo lanza sin esperar.
+              </Notice>
+              <TwoColGrid>
+                <Form>
+                  <FormRow title="Activar anuncio automático">
+                    <InputSwitch
+                      value={overlayDraft.enabled}
+                      disabled={busy}
+                      onChange={(value) => {
+                        updateOverlay('enabled', value);
+                      }}
+                    />
+                  </FormRow>
+                  <FormRow title="Carpeta de anuncios">
+                    <Select
+                      options={data.folders.map((folder) => ({
+                        value: String(folder.id),
+                        title: folder.name,
+                      }))}
+                      value={
+                        overlayDraft.folder_id === null
+                          ? null
+                          : String(overlayDraft.folder_id)
+                      }
+                      onChange={(value) => {
+                        updateOverlay('folder_id', value ? Number(value) : null);
+                      }}
+                    />
+                  </FormRow>
+                  <FormRow title="Cada cuántos minutos">
+                    <input
+                      type="number"
+                      className="nb-input"
+                      style={{ width: 110 }}
+                      min={1}
+                      max={240}
+                      value={overlayDraft.interval_minutes}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+                        if (Number.isFinite(value)) {
+                          updateOverlay('interval_minutes', clamp(value, 1, 240));
+                        }
+                      }}
+                    />
+                  </FormRow>
+                  <FormRow title="Solo cuando hay emisión al aire">
+                    <InputSwitch
+                      value={overlayDraft.only_when_on_air}
+                      disabled={busy}
+                      onChange={(value) => {
+                        updateOverlay('only_when_on_air', value);
+                      }}
+                    />
+                  </FormRow>
+                  <FormRow title="Duración máxima (s; 0 = completa)">
+                    <input
+                      type="number"
+                      className="nb-input"
+                      style={{ width: 110 }}
+                      min={0}
+                      max={600}
+                      value={overlayDraft.max_duration_sec}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+                        if (Number.isFinite(value)) {
+                          updateOverlay('max_duration_sec', clamp(value, 0, 600));
+                        }
+                      }}
+                    />
+                  </FormRow>
+                </Form>
+                <Form>
+                  <FormRow title="Opacidad (0 – 1)">
+                    <input
+                      type="number"
+                      className="nb-input"
+                      style={{ width: 110 }}
+                      min={0.05}
+                      max={1}
+                      step={0.05}
+                      value={overlayDraft.opacity}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+                        if (Number.isFinite(value)) {
+                          updateOverlay('opacity', clamp(value, 0.05, 1));
+                        }
+                      }}
+                    />
+                  </FormRow>
+                  <FormRow title="Volumen (0 – 2)">
+                    <input
+                      type="number"
+                      className="nb-input"
+                      style={{ width: 110 }}
+                      min={0}
+                      max={2}
+                      step={0.05}
+                      value={overlayDraft.volume}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+                        if (Number.isFinite(value)) {
+                          updateOverlay('volume', clamp(value, 0, 2));
+                        }
+                      }}
+                    />
+                  </FormRow>
+                  <FormRow title="Posición X / Y">
+                    <InlineRow>
+                      <input
+                        type="number"
+                        className="nb-input"
+                        style={{ width: 90 }}
+                        step={0.01}
+                        value={overlayDraft.fill_x}
+                        onChange={(e) => {
+                          const value = Number(e.target.value);
+                          if (Number.isFinite(value)) {
+                            updateOverlay('fill_x', clamp(value, -2, 2));
+                          }
+                        }}
+                      />
+                      <input
+                        type="number"
+                        className="nb-input"
+                        style={{ width: 90 }}
+                        step={0.01}
+                        value={overlayDraft.fill_y}
+                        onChange={(e) => {
+                          const value = Number(e.target.value);
+                          if (Number.isFinite(value)) {
+                            updateOverlay('fill_y', clamp(value, -2, 2));
+                          }
+                        }}
+                      />
+                    </InlineRow>
+                  </FormRow>
+                  <FormRow title="Escala X / Y">
+                    <InlineRow>
+                      <input
+                        type="number"
+                        className="nb-input"
+                        style={{ width: 90 }}
+                        min={0.05}
+                        max={4}
+                        step={0.01}
+                        value={overlayDraft.fill_sx}
+                        onChange={(e) => {
+                          const value = Number(e.target.value);
+                          if (Number.isFinite(value)) {
+                            updateOverlay('fill_sx', clamp(value, 0.05, 4));
+                          }
+                        }}
+                      />
+                      <input
+                        type="number"
+                        className="nb-input"
+                        style={{ width: 90 }}
+                        min={0.05}
+                        max={4}
+                        step={0.01}
+                        value={overlayDraft.fill_sy}
+                        onChange={(e) => {
+                          const value = Number(e.target.value);
+                          if (Number.isFinite(value)) {
+                            updateOverlay('fill_sy', clamp(value, 0.05, 4));
+                          }
+                        }}
+                      />
+                    </InlineRow>
+                  </FormRow>
+                </Form>
+              </TwoColGrid>
+              <MetaGrid>
+                <MetaItem>
+                  <span className="label">Próximo anuncio</span>
+                  <span className="value">
+                    {data.overlay_next_in_sec === null
+                      ? '—'
+                      : data.overlay_next_in_sec === 0
+                        ? 'ahora'
+                        : `${Math.ceil(data.overlay_next_in_sec / 60)} min`}
+                  </span>
+                </MetaItem>
+                <MetaItem>
+                  <span className="label">Último anuncio</span>
+                  <span className="value">{data.overlay.last_played_title || '—'}</span>
+                </MetaItem>
+                <MetaItem>
+                  <span className="label">Capa</span>
+                  <span className="value">
+                    {overlayDraft.channel}-{overlayDraft.layer}
+                  </span>
+                </MetaItem>
+              </MetaGrid>
             </Card>
 
             <Card>

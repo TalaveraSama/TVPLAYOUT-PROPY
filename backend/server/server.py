@@ -21,6 +21,7 @@ from server.endpoints import install_endpoints
 from server.errors import install_error_handlers
 from server.middleware.context import RequestContextMiddleware
 from server.middleware.session import SessionMiddleware
+from server.overlay_ad_task import overlay_ad_task
 from server.rest import install_rest_routers
 from server.storage_monitor import storage_monitor
 from server.websocket import messaging
@@ -40,11 +41,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         messaging.start()
         storage_monitor.start()
         auto_schedule_task.start()
+        overlay_ad_task.start()
     nebula.log.success("Server started")
 
     yield
 
     nebula.log.info("Stopping server...")
+    await overlay_ad_task.shutdown()
     await auto_schedule_task.shutdown()
     await messaging.shutdown()
     nebula.log.info("Server stopped")

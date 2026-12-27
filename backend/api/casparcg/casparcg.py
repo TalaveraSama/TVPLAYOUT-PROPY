@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 import nebula
 from nebula.helpers.casparcg import (
     AUDIO_CODECS,
@@ -23,10 +25,21 @@ from nebula.helpers.casparcg import (
     save_caspar_settings,
     send_launcher_command,
 )
+from nebula.helpers.casparcg_overlay import (
+    guess_default_commercials_folder,
+    load_overlay_settings,
+    save_overlay_settings,
+)
 from server.dependencies import CurrentUser
+from server.overlay_ad_task import overlay_ad_task
 from server.request import APIRequest
 
-from ._models import CasparCGChannelSummary, CasparCGRequest, CasparCGResponse
+from ._models import (
+    CasparCGChannelSummary,
+    CasparCGFolderSummary,
+    CasparCGRequest,
+    CasparCGResponse,
+)
 
 
 def _channel_summaries() -> list[CasparCGChannelSummary]:
@@ -56,7 +69,7 @@ class CasparCGControl(APIRequest):
     title = "CasparCG configuration"
     category = "Playout"
 
-    def handle(  # noqa: C901, PLR0912, PLR0915
+    async def handle(  # noqa: C901, PLR0912, PLR0915
         self,
         request: CasparCGRequest,
         user: CurrentUser,
@@ -183,7 +196,91 @@ class CasparCGControl(APIRequest):
             default_layer = target_layer
             message = f"Comando aplicado: {amcp_cmd}"
 
+        elif request.action == "overlay_save":
+            if not (can_edit or can_control_mixer):
+                raise nebula.ForbiddenException(
+                    "No tienes permisos para configurar anuncios superpuestos"
+                )
+            if request.overlay is None:
+                raise nebula.BadRequestException("Falta la configuración del overlay")
+            if request.overlay.enabled and request.overlay.folder_id is None:
+                raise nebula.BadRequestException(
+                    "Selecciona una carpeta de comerciales para activar el overlay."
+                )
+            if request.overlay.layer == default_layer:
+                raise nebula.BadRequestException(
+                    f"La capa del overlay no puede coincidir con la capa principal "
+                    f"({default_layer})."
+                )
+            existing = load_overlay_settings(data_dir)
+            updated = request.overlay.model_copy(
+                update={
+                    "cursor": existing.cursor,
+                    "last_played_at": existing.last_played_at,
+                    "last_played_title": existing.last_played_title,
+                }
+            )
+            save_overlay_settings(updated, data_dir)
+            message = "Configuración de anuncios superpuestos guardada."
+
+        elif request.action == "overlay_play_now":
+            if not can_control_mixer:
+                raise nebula.ForbiddenException(
+                    "No tienes permisos MCR para disparar anuncios superpuestos"
+                )
+            override = request.overlay
+            if override is not None:
+                existing = load_overlay_settings(data_dir)
+                override = override.model_copy(
+                    update={
+                        "cursor": existing.cursor,
+                        "last_played_at": existing.last_played_at,
+                        "last_played_title": existing.last_played_title,
+                    }
+                )
+            try:
+                clip = await overlay_ad_task.play_next(settings=override, force=True)
+            except ValueError as exc:
+                raise nebula.BadRequestException(str(exc)) from exc
+            except Exception as exc:
+                raise nebula.NebulaException(
+                    f"No se pudo reproducir el anuncio superpuesto: {exc}"
+                ) from exc
+            message = f"Anuncio en capa superpuesta: {clip.title}"
+
+        elif request.action == "overlay_clear":
+            if not can_control_mixer:
+                raise nebula.ForbiddenException(
+                    "No tienes permisos MCR para limpiar la capa superpuesta"
+                )
+            try:
+                await overlay_ad_task.clear_now(settings=request.overlay)
+            except Exception as exc:
+                raise nebula.NebulaException(
+                    f"No se pudo limpiar la capa superpuesta: {exc}"
+                ) from exc
+            message = "Capa superpuesta limpiada."
+
         settings = load_caspar_settings(data_dir)
+        overlay = load_overlay_settings(data_dir)
+        if overlay.folder_id is None:
+            guessed = guess_default_commercials_folder()
+            if guessed is not None:
+                overlay = overlay.model_copy(update={"folder_id": guessed})
+        overlay_next_in_sec: int | None = None
+        if overlay.enabled and overlay.folder_id:
+            if overlay.last_played_at <= 0:
+                overlay_next_in_sec = 0
+            else:
+                remaining = int(
+                    overlay.interval_minutes * 60
+                    - (time.time() - overlay.last_played_at)
+                )
+                overlay_next_in_sec = max(0, remaining)
+        folders = [
+            CasparCGFolderSummary(id=int(folder.id), name=folder.name)
+            for folder in nebula.settings.folders
+        ]
         defaults = CasparCGSettings()
         paths = caspar_paths(data_dir) if data_dir is not None else {}
         xml = (
@@ -232,6 +329,9 @@ class CasparCGControl(APIRequest):
             config_path=str(config_file(data_dir)) if data_dir is not None else None,
             config_xml=xml,
             channels=_channel_summaries(),
+            folders=folders,
+            overlay=overlay,
+            overlay_next_in_sec=overlay_next_in_sec,
             can_edit=can_edit,
             can_control_mixer=can_control_mixer,
             message=message,

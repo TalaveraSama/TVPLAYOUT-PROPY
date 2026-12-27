@@ -241,14 +241,15 @@ def test_probe_caspar_against_fake_amcp() -> None:
     assert result["mixer"]["fill"] == {"x": 0.0, "y": 0.0, "sx": 1.0, "sy": 1.0}
 
 
-def test_api_permissions() -> None:
+@pytest.mark.asyncio
+async def test_api_permissions() -> None:
     endpoint = CasparCGControl()
     with pytest.raises(nebula.ForbiddenException):
-        endpoint.handle(request=CasparCGRequest(action="status"), user=VIEWER)
+        await endpoint.handle(request=CasparCGRequest(action="status"), user=VIEWER)
     with pytest.raises(nebula.ForbiddenException):
-        endpoint.handle(
+        await endpoint.handle(
             request=CasparCGRequest(action="save", settings=CasparCGSettings()),
             user=MCR_USER,
         )
     with pytest.raises(nebula.ForbiddenException):
-        endpoint.handle(request=CasparCGRequest(action="restart"), user=MCR_USER)
+        await endpoint.handle(request=CasparCGRequest(action="restart"), user=MCR_USER)

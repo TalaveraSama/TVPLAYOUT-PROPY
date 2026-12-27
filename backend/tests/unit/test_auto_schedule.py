@@ -71,6 +71,51 @@ def test_commercials_rotate_between_movies() -> None:
     assert plan.ad_cursor == 4
 
 
+def test_midroll_breaks_split_the_movie_and_insert_ads() -> None:
+    plan = build_schedule(
+        [asset(1, 3600)],
+        [asset(10, 30), asset(11, 30)],
+        start=0,
+        end=5000,
+        commercials_per_movie=0,
+        midroll_interval_minutes=30,
+        midroll_commercials=1,
+    )
+    first = plan.events[0]
+    # 60 minutos -> corte a los 30; un anuncio; se reanuda la pelicula hasta el final.
+    assert first.duration == 3630
+    assert first.asset_ids == (1, 10, 1)
+    assert [(i.id_asset, i.mark_in, i.mark_out) for i in first.items] == [
+        (1, 0.0, 1800.0),
+        (10, None, None),
+        (1, 1800.0, 3600.0),
+    ]
+
+
+def test_midroll_can_insert_two_commercials_per_break() -> None:
+    plan = build_schedule(
+        [asset(1, 3600)],
+        [asset(10, 30), asset(11, 30)],
+        start=0,
+        end=5000,
+        midroll_interval_minutes=30,
+        midroll_commercials=2,
+    )
+    assert plan.events[0].asset_ids == (1, 10, 11, 1)
+    assert plan.events[0].duration == 3660
+
+
+def test_midroll_commercials_are_limited_to_one_or_two() -> None:
+    with pytest.raises(ValueError, match="less than or equal to 2"):
+        AutoScheduleRequest(
+            id_channel=1, midroll_interval_minutes=30, midroll_commercials=3
+        )
+    with pytest.raises(ValueError, match="greater than or equal to 1"):
+        AutoScheduleRequest(
+            id_channel=1, midroll_interval_minutes=30, midroll_commercials=0
+        )
+
+
 def test_without_commercials_a_block_is_just_the_movie() -> None:
     plan = build_schedule([asset(1, 100)], [], start=0, end=100)
     assert len(plan.events) == 1

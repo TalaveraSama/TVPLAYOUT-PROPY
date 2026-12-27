@@ -86,6 +86,8 @@ Notas para bibliotecas grandes:
    | **Películas / Episodios** | Carpeta de la que salen las películas o los episodios. |
    | **Comerciales** | Carpeta de comerciales (normalmente *Commercial*) o «Sin comerciales». |
    | **Comerciales por película** | Cuántos comerciales van detrás de cada película. |
+   | **Corte comercial cada (min)** | Cada cuántos minutos parte la película para meter publicidad (0 = sin cortes). |
+   | **Anuncios por corte** | Cuántos comerciales van en cada corte intermedio: **1 o 2**. |
    | **Barajar el orden** | Mezcla las películas. Si lo apagas, siguen el orden de la biblioteca. |
    | **Sustituir lo ya programado en ese rango** | Borra los eventos que hubiera en esas fechas antes de generar. |
    | **Mantener la parrilla siempre programada** | Piloto automático: ver más abajo. |
@@ -93,8 +95,9 @@ Notas para bibliotecas grandes:
 4. Pulsa **Generar parrilla** y espera. Verás un aviso del tipo
    «Parrilla creada: 14 bloques (… elementos)».
 
-Cada bloque es **una película seguida de sus comerciales**, y el siguiente bloque
-empieza exactamente cuando acaba el anterior. La parrilla usa las películas y
+Si activas **Corte comercial cada (min)**, la película o el episodio se parte a intervalos y en cada corte se emiten los **Anuncios por corte** elegidos (**1 o 2**) y luego continúa la película. Al terminar se pone la tanda normal de **Comerciales por película**. El piloto automático también añade esos cortes a los bloques nuevos.
+
+Cada bloque es **una película (con sus cortes) seguida de sus comerciales**, y el siguiente bloque empieza exactamente cuando acaba el anterior. La parrilla usa las películas y
 comerciales **Online** de esas carpetas, rotándolos (si hay pocos, repite).
 
 La hora de inicio es la del comienzo del día del canal, `06:00` de fábrica
@@ -186,6 +189,10 @@ Para mostrarlo en OBS:
    mueve el texto a una esquina.
 4. Listo: al cambiar lo que está al aire, el archivo cambia y OBS actualiza el texto
    solo. Muestra `AHORA · título`; cuando no hay nada al aire queda vacío o `AHORA · —`.
+
+### Anuncio automático sobreimpreso en CasparCG
+
+En **System → CasparCG**, bloque **Anuncio automático sobreimpreso**, puedes poner un anuncio pequeño en una esquina (capa 20) cada cierto tiempo. Elige la carpeta de comerciales, **Cada cuántos minutos**, marca **Activar anuncio automático** y pulsa **Guardar**. **Probar ahora** lo lanza al momento; **Quitar anuncio** lo saca. Solo actúa cuando hay algo al aire (si dejas esa opción marcada). No es un corte a pantalla completa: usa el corte comercial de la Parrilla para eso.
 
 ## 8. Si algo va mal
 

@@ -20,6 +20,8 @@ export interface AutoScheduleOptions {
   moviesFolder: number;
   commercialsFolder: number | null;
   commercialsPerMovie: number;
+  midrollIntervalMinutes: number;
+  midrollCommercials: number;
   replace: boolean;
   shuffle: boolean;
   autoExtend: boolean;
@@ -96,6 +98,10 @@ const AutoScheduleDialog = ({
   const [commercialsPerMovie, setCommercialsPerMovie] = useState<number | null>(
     initialCommercials ? 4 : 0
   );
+  const [midrollIntervalMinutes, setMidrollIntervalMinutes] = useState<number | null>(
+    0
+  );
+  const [midrollCommercials, setMidrollCommercials] = useState<number | null>(1);
   const [shuffle, setShuffle] = useState(true);
   const [replace, setReplace] = useState(false);
   const [autoExtend, setAutoExtend] = useState(true);
@@ -111,11 +117,19 @@ const AutoScheduleDialog = ({
 
   const hasCommercials = commercialsFolder !== null;
   const adsPerMovie = hasCommercials ? (commercialsPerMovie ?? 0) : 0;
+  const midrollInterval = hasCommercials ? (midrollIntervalMinutes ?? 0) : 0;
+  // Al activar el corte se emite al menos 1 anuncio y como mucho 2.
+  const midrollAds = hasCommercials ? (midrollCommercials ?? 1) : 1;
   // The dialogs' integer inputs are empty (null) when the user clears them.
   const validDays = days !== null && days >= 1 && days <= 31;
   const validDate = dateValue > 0;
   const validAds = adsPerMovie >= 0 && adsPerMovie <= 30;
-  const canConfirm = validDays && validDate && validAds && moviesFolder !== null;
+  const validMidroll =
+    midrollInterval >= 0 &&
+    midrollInterval <= 240 &&
+    (midrollInterval === 0 || (midrollAds >= 1 && midrollAds <= 2));
+  const canConfirm =
+    validDays && validDate && validAds && validMidroll && moviesFolder !== null;
 
   const onConfirm = () => {
     if (!canConfirm || moviesFolder === null || days === null) return;
@@ -126,6 +140,8 @@ const AutoScheduleDialog = ({
       moviesFolder,
       commercialsFolder,
       commercialsPerMovie: adsPerMovie,
+      midrollIntervalMinutes: midrollInterval,
+      midrollCommercials: midrollAds,
       replace,
       shuffle: mode === 'movies' ? shuffle : false,
       autoExtend,
@@ -238,25 +254,51 @@ const AutoScheduleDialog = ({
           />
         </FormRow>
         {hasCommercials && (
-          <FormRow
-            title={
-              mode === 'series'
-                ? 'Comerciales por episodio'
-                : 'Comerciales por película'
-            }
-            tooltip={
-              mode === 'series'
-                ? 'Cuántos comerciales van después de cada episodio.'
-                : 'Cuántos comerciales van después de cada película.'
-            }
-          >
-            <InputInteger
-              value={commercialsPerMovie}
-              min={0}
-              max={30}
-              onChange={setCommercialsPerMovie}
-            />
-          </FormRow>
+          <>
+            <FormRow
+              title={
+                mode === 'series'
+                  ? 'Comerciales por episodio'
+                  : 'Comerciales por película'
+              }
+              tooltip={
+                mode === 'series'
+                  ? 'Cuántos comerciales van en la tanda al final de cada episodio.'
+                  : 'Cuántos comerciales van en la tanda al final de cada película.'
+              }
+            >
+              <InputInteger
+                value={commercialsPerMovie}
+                min={0}
+                max={30}
+                onChange={setCommercialsPerMovie}
+              />
+            </FormRow>
+            <FormRow
+              title="Corte comercial cada (min)"
+              tooltip="Inserta un corte con comerciales dentro de la película o serie cada N minutos (0 = desactivado). Aparte mantiene la tanda del final."
+            >
+              <InputInteger
+                value={midrollIntervalMinutes}
+                min={0}
+                max={240}
+                onChange={setMidrollIntervalMinutes}
+              />
+            </FormRow>
+            {midrollInterval > 0 && (
+              <FormRow
+                title="Anuncios por corte"
+                tooltip="Cuántos comerciales de la carpeta se reproducen en cada corte intermedio (1 a 2)."
+              >
+                <InputInteger
+                  value={midrollCommercials}
+                  min={1}
+                  max={2}
+                  onChange={setMidrollCommercials}
+                />
+              </FormRow>
+            )}
+          </>
         )}
         {mode === 'movies' && (
           <FormRow
