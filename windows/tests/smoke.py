@@ -140,6 +140,13 @@ def services() -> dict[str, int]:
     return {s["name"]: s["status"] for s in api("/api/services", {})["services"]}
 
 
+def start_conv() -> None:
+    """conv no arranca solo; el smoke lo inicia para probar los proxies."""
+    if services().get("conv") != 1:
+        api("/api/services", {"start": 4})
+    wait("conv", lambda: services().get("conv") == 1)
+
+
 def port_open(port: int) -> bool:
     with socket.socket() as s:
         s.settimeout(1)
@@ -204,8 +211,15 @@ def main() -> None:
     assert login("wrong") == 401
     assert login() == 200
     # play arranca solo: el CasparCG integrado es quien da la señal.
-    wait("services", lambda: list(services().values()).count(1) == 5)
+    wait(
+        "core services",
+        lambda: all(
+            services().get(name) == 1 for name in ("broker", "watch", "meta", "play")
+        ),
+    )
     assert services()["play"] == 1, services()
+    # conv ya no arranca solo: se inicia aquí para poder probar los proxies.
+    start_conv()
 
     step("watch folder, metadata, proxy and thumbnail")
     source = DATA.parent / "smoke-source.mp4"
@@ -280,7 +294,13 @@ def main() -> None:
     proc = start()
     assert login() == 200
     assert online(title) and online("Subida")
-    wait("services", lambda: list(services().values()).count(1) == 5)
+    wait(
+        "core services",
+        lambda: all(
+            services().get(name) == 1 for name in ("broker", "watch", "meta", "play")
+        ),
+    )
+    start_conv()
 
     step("the launcher is killed")
     proc.kill()
